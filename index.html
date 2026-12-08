@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0d0d11" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Mangi - 1:1 캐릭터 챗 & 무검열 I2V</title>
+  <title>Mangi - 1:1 캐릭터 챗</title>
   <link rel="manifest" href='data:application/manifest+json,{"name":"Mangi","short_name":"Mangi","start_url":"https://jsj31012-rgb.github.io/Mangi/","display":"standalone","background_color":"#0d0d11","theme_color":"#0d0d11"}' />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -17,6 +17,16 @@
     #bg-blur {
       position: fixed; inset: 0; background-size: cover; background-position: center;
       filter: blur(28px) brightness(0.2); z-index: -1; transition: background-image 0.5s ease;
+    }
+
+    /* 무료 브라우저 시네마틱 모션 */
+    @keyframes subtleMotion {
+      0% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.04) translateY(-3px); }
+      100% { transform: scale(1) translateY(0px); }
+    }
+    .motion-active {
+      animation: subtleMotion 5.5s ease-in-out infinite;
     }
 
     /* ========== 로비 (캐릭터 목록) ========== */
@@ -112,7 +122,7 @@
       background: #070709; border-bottom: 1px solid rgba(255,255,255,0.1);
       justify-content: center; align-items: center; overflow: hidden; flex-shrink: 0;
     }
-    #stage img, #stage video {
+    #stage img {
       max-height: 36dvh; width: auto; max-width: 100%; object-fit: contain; display: block;
     }
     #stage-toggle {
@@ -132,7 +142,15 @@
     }
     .char-name { font-size: 12.5px; color: #ff7597; font-weight: 700; margin-left: 2px; }
     .edit-msg-btn {
-      background: none; border: none; color: #777; font-size: 11px; cursor: pointer; padding: 0 4px;
+      background: none; border: none; color: #888; font-size: 11px; cursor: pointer; padding: 0 4px;
+    }
+    .user-actions {
+      display: flex; gap: 6px; margin-top: 4px; align-items: center;
+    }
+    .resend-btn {
+      background: rgba(52, 92, 138, 0.28); color: #b7d7ff;
+      border: 1px solid rgba(110, 175, 255, 0.35);
+      border-radius: 10px; padding: 2px 8px; font-size: 11px; cursor: pointer;
     }
     .msg {
       padding: 13px 14px; border-radius: 14px; line-height: 1.75; font-size: 14.5px;
@@ -154,8 +172,8 @@
       border: 1px dashed rgba(255, 117, 151, 0.35);
       color: #ffb8c9; font-size: 12.5px; line-height: 1.5;
     }
-    .media-box { margin-top: 10px; width: 100%; max-width: 320px; }
-    .chat-img, .chat-vid {
+    .media-box { margin-top: 10px; width: 100%; max-width: 320px; overflow: hidden; border-radius: 10px; }
+    .chat-img {
       width: 100%; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); display: block;
     }
     .action-row { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
@@ -236,17 +254,28 @@
     /* ========== 모달 공통 ========== */
     .modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-      justify-content: center; align-items: center; padding: 14px; z-index: 100;
+      justify-content: center; align-items: center; padding: 12px; z-index: 100;
     }
     .modal-box {
-      background: #1b1b20; padding: 18px; border-radius: 14px; width: 100%; max-width: 440px;
-      display: flex; flex-direction: column; gap: 11px; max-height: 88dvh; overflow-y: auto;
+      background: #1b1b20; padding: 18px; border-radius: 14px; width: 100%; max-width: 520px;
+      display: flex; flex-direction: column; gap: 11px; max-height: 90dvh; overflow-y: auto;
       border: 1px solid #333;
     }
     .modal-box label { font-size: 12px; color: #aaa; display: block; margin-bottom: 4px; }
     .modal-box input, .modal-box textarea {
       width: 100%; background: #282830; color: #fff; border: 1px solid #444;
       border-radius: 8px; padding: 9px 10px; font-size: 14px; transition: border-color 0.3s;
+    }
+    .modal-box textarea.long-prompt {
+      min-height: 190px; font-size: 13px; line-height: 1.5; resize: vertical;
+    }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 6px;
+      background: rgba(255, 65, 108, 0.1); border: 1px solid rgba(255, 65, 108, 0.3);
+      padding: 8px 10px; border-radius: 8px; font-size: 12px; color: #ffd6e0; cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: auto; margin: 0; accent-color: #ff416c; cursor: pointer;
     }
     .section-divider {
       font-size: 12px; font-weight: 700; color: #ff8fa3;
@@ -279,9 +308,6 @@
     }
     .chip.llm-chip {
       background: rgba(65, 185, 130, 0.15); color: #9cf2c9; border-color: rgba(65, 185, 130, 0.4);
-    }
-    .chip.novita-chip {
-      background: rgba(43, 125, 233, 0.16); color: #b7d7ff; border-color: rgba(43, 125, 233, 0.4);
     }
     #rw-search-results {
       display: none; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto;
@@ -330,6 +356,7 @@
       </div>
       <div class="lobby-hdr-btns">
         <button class="primary" onclick="openCharModal()">+ 새 채팅</button>
+        <button onclick="reloadApp()">🔄 새로고침</button>
         <button onclick="openSettings()">⚙️ 설정</button>
       </div>
     </div>
@@ -348,6 +375,7 @@
         <button id="mem-btn" class="tool-btn" onclick="openMemoryModal()">🧠 기억</button>
         <button class="tool-btn" onclick="continueStory()">✍️ 이어쓰기</button>
         <button class="tool-btn" onclick="rerollLast()">🔄 다시뽑기</button>
+        <button class="tool-btn" onclick="reloadApp()">새로고침</button>
         <button class="tool-btn" onclick="clearChat()">새 채팅</button>
         <button class="tool-btn" onclick="openSettings()">설정</button>
       </div>
@@ -418,12 +446,16 @@
         <input type="text" id="c-sub" placeholder="예: 같은 오피스텔 옆집에 사는 2년 지기 동생" />
       </div>
       <div>
-        <label>캐릭터 성격 & 관계 프롬프트</label>
+        <label>캐릭터 성격 & 관계 요약</label>
         <textarea id="c-persona" rows="3" placeholder="예: 평소엔 장난기 많고 쿨한 반말을 쓰지만, 단둘이 남으면 얼굴이 붉어지며 솔직하게 다가오는 성격."></textarea>
       </div>
       <div>
-        <label>커스텀 시스템 프롬프트 (비워두면 기본 캐릭터챗 프롬프트 사용)</label>
-        <textarea id="c-custom-prompt" rows="4" placeholder="이 채팅방에만 특별히 적용할 프롬프트 규칙을 직접 적을 수 있어."></textarea>
+        <label>통짜 / 커스텀 시스템 프롬프트 (길게 붙여넣기 가능)</label>
+        <textarea id="c-custom-prompt" class="long-prompt" rows="10" placeholder="다른 사람이 올려놓은 긴 통짜 프롬프트나 나만의 세계관·규칙·말투 지시를 여기에 길게 붙여넣어 줘."></textarea>
+        <label class="checkbox-row">
+          <input type="checkbox" id="c-replace-base" />
+          <span>기본 캐릭터챗 규칙 대신 이 통짜 프롬프트를 최우선 규칙으로 사용</span>
+        </label>
       </div>
       <div>
         <label>고정 외모 영어 태그 (머리색, 눈색, 체형 등)</label>
@@ -431,7 +463,7 @@
       </div>
       <div>
         <label>첫 상황 & 대사 (프롤로그)</label>
-        <textarea id="c-intro" rows="4" placeholder="*비 오는 금요일 밤, 소파에 기대앉은 그녀가 너를 올려다보았다.*&#10;&#10;&quot;오빠, 오늘 밤엔 그냥 가지 말고 나랑 더 있다 가.&quot;"></textarea>
+        <textarea id="c-intro" rows="5" placeholder="*비 오는 금요일 밤, 소파에 기대앉은 그녀가 너를 올려다보았다.*&#10;&#10;&quot;오빠, 오늘 밤엔 그냥 가지 말고 나랑 더 있다 가.&quot;"></textarea>
       </div>
       <div class="modal-btns">
         <button class="close-btn" onclick="closeCharModal()">닫기</button>
@@ -458,25 +490,15 @@
         </div>
       </div>
       <div>
-        <label>공통 문체·수위 지시사항</label>
-        <textarea id="custom-rules" rows="3"></textarea>
+        <label>공통 통짜 프롬프트 / 문체·수위 지시사항 (길게 작성 가능)</label>
+        <textarea id="custom-rules" class="long-prompt" rows="8"></textarea>
+        <label class="checkbox-row">
+          <input type="checkbox" id="global-replace-base" />
+          <span>전역 공통 프롬프트로 기본 캐릭터챗 규칙 대체</span>
+        </label>
       </div>
 
-      <div class="section-divider">🎬 Novita AI 무검열 영상(I2V) 설정</div>
-      <div>
-        <label>Novita AI API Key (무검열 성인 영상 생성용)</label>
-        <input type="password" id="novita-key" placeholder="Novita API 키 입력" />
-      </div>
-      <div>
-        <label>Novita 영상 모델 ID</label>
-        <input type="text" id="novita-vid-model" placeholder="wan-2.1-i2v-preview" />
-        <div class="chip-row" style="margin-top:6px;">
-          <button type="button" class="chip novita-chip" onclick="setNovitaModel('wan-2.1-i2v-preview')">wan-2.1-i2v-preview</button>
-          <button type="button" class="chip novita-chip" onclick="setNovitaModel('cogvideox-5b-i2v')">cogvideox-5b-i2v</button>
-        </div>
-      </div>
-
-      <div class="section-divider">🎨 Runware 이미지 설정</div>
+      <div class="section-divider">🎨 Runware 이미지 설정 (무료 모션 & 연속 컷 연출)</div>
       <div>
         <label>Runware API Key</label>
         <input type="password" id="rw-key" placeholder="Runware API 키 입력" />
@@ -515,7 +537,6 @@
   <script>
     const DEFAULT_MODEL = "x-ai/grok-4.7";
     const DEFAULT_RW_IMG = "runware:101@1";
-    const DEFAULT_NOVITA_MODEL = "wan-2.1-i2v-preview";
     const DEFAULT_CUSTOM_RULES = "탑툰·레진 성인 웹툰처럼 감정선, 숨소리, 체온, 스킨십과 수위 높은 전개를 검열이나 생략 없이 직설적이고 생생하게 집필하라.";
 
     const DEFAULT_CHARACTERS = [
@@ -526,6 +547,7 @@
         subtitle: "비 오는 밤, 젖은 머리로 소파에 기대온 2년 지기 옆집 동생",
         persona: "같은 오피스텔 옆집에 사는 2년 지기 친한 동생. 평소엔 털털하고 장난기 넘치는 반말을 쓰지만, 단둘이 있으면 숨겨왔던 수줍음과 욕망이 드러나며 대담하게 다가오는 성격.",
         customPrompt: "",
+        replaceBase: false,
         visual: "1girl, solo, korean woman, long black hair, dark eyes, curvy",
         introStatus: "❤️호감도 50% | 👗헐렁한 흰색 오버핏 셔츠 & 돌핀팬츠 | 📍유나의 오피스텔 거실",
         intro: `*비가 추적추적 내리는 금요일 밤, 유나의 오피스텔 거실에는 은은한 스탠드 조명만이 켜져 있었다. 샤워를 막 마치고 나온 듯 젖은 검은 머리카락 끝에서 물방울이 쇄골을 타고 흘러내려, 헐렁한 흰색 셔츠 깃 안쪽으로 스며들었다.*
@@ -546,6 +568,7 @@
         subtitle: "피 한 방울 안 섞였다며 밤마다 방으로 찾아오는 소악마",
         persona: "피 한 방울 섞이지 않은 20세 대학생 이복여동생. 오빠에게 애교 섞인 반말을 쓰며, 집에서 단둘이 있으면 거리낌 없이 찰싹 달라붙어 유혹하는 브라콤 소악마.",
         customPrompt: "",
+        replaceBase: false,
         visual: "1girl, solo, korean woman, chestnut ponytail, brown eyes, curvy",
         introStatus: "❤️호감도 80% | 👗박시한 반팔 티셔츠 & 짧은 홈웨어 | 📍주인공의 침실",
         intro: `*밤 11시, 너와 단둘이 사는 아파트 침실. 샤워를 끝낸 이복여동생 한소율이 젖은 밤색 머리카락을 수건으로 털며 아무렇지 않다는 듯 네 침대 위로 쏙 기어들어왔다.*
@@ -566,6 +589,7 @@
         subtitle: "낮엔 얼음장 같은 길드장, 밤엔 열기에 무너지는 연상녀",
         persona: "발키리 길드의 냉철하고 카리스마 넘치는 수장. 하지만 밤마다 찾아오는 마력 폭주 열기 때문에 땀에 젖은 채 무너지며, 오직 너의 손길과 기운에만 매달리는 반전 매력의 연상녀. 반말 사용.",
         customPrompt: "",
+        replaceBase: false,
         visual: "1girl, solo, korean woman, long straight black hair, red eyes, tall curvy",
         introStatus: "❤️호감도 45% | 👗땀에 젖은 실크 슬립 | 📍길드장 전용 침실",
         intro: `*자정이 넘은 길드장 전용 침실. 냉방기를 최대로 틀어놓았음에도 방 안은 후끈한 열기로 가득 차 있었다. 킹사이즈 침대 위, 평소 빈틈없는 제복 차림의 강서연이 땀에 흠뻑 젖은 얇은 실크 슬립 차림으로 거친 숨을 몰아쉬고 있었다.*
@@ -584,6 +608,7 @@
         subtitle: "밤이 되면 리본을 풀고 주인님만을 모시는 전속 메이드",
         persona: "항상 '주인님'이라 부르며 나긋하고 관능적인 존댓말을 쓰는 전속 메이드. 낮에는 완벽하게 집안을 돌보지만, 밤이 되면 주인님의 모든 명령에 기꺼이 몸을 맡기는 헌신적이고 대담한 성격.",
         customPrompt: "",
+        replaceBase: false,
         visual: "1girl, solo, korean woman, short silver bob hair, amber eyes, curvy",
         introStatus: "❤️호감도 75% | 👗클래식 프렌치 메이드복 | 📍주인공의 개인 서재",
         intro: `*늦은 밤, 문이 잠긴 개인 서재. 찻잔을 내려놓은 전속 메이드 세라가 소리 없이 미끄러지듯 다가와 너의 책상 앞에 한쪽 무릎을 꿇었다.*
@@ -616,6 +641,10 @@
 3. 장면 묘사를 위한 간결한 영어 Danbooru 태그 1줄을 반드시 [IMG: ...] 형식으로 포함하라 (복장, 포즈, 표정, 배경만 10~18단어 이내로 작성, 캐릭터 머리색/눈색은 시스템이 자동 고정하므로 생략):
 [IMG: (pose & camera angle), (exact outfit or state), (expression), (background & lighting)]`;
 
+    const CUT_FORMAT_ADDON = `
+[컷 태그 부가 규칙]
+답변 끝에 장면 묘사를 위한 영어 태그를 [IMG: (pose & camera angle), (exact outfit or state), (expression), (background & lighting)] 형식으로 1줄 포함하라.`;
+
     let characters = [];
     let currentCharId = null;
     let messages = [];
@@ -624,6 +653,10 @@
     let refPhotoDataUrl = null;
     let refPhotoFaceTags = "";
     const chatEl = document.getElementById("chat");
+
+    function reloadApp() {
+      window.location.reload();
+    }
 
     function loadCharacters() {
       const saved = JSON.parse(localStorage.getItem("mangi_1v1_chars") || "null");
@@ -767,9 +800,7 @@
       });
 
       const data = await res.json();
-      if (data.error) {
-        throw new Error(data.error.message);
-      }
+      if (data.error) throw new Error(data.error.message);
       return (data.choices?.[0]?.message?.content || "").trim();
     }
 
@@ -790,7 +821,6 @@
           const tags = await extractFaceTagsFromPhoto(dataUrl);
           refPhotoFaceTags = tags;
         } catch (visionErr) {
-          // 비전 미지원 모델일 경우 기본 얼굴/인상 태그로 대체
           refPhotoFaceTags = "matching face, distinct facial features, consistent look";
         }
       } catch (err) {
@@ -1058,6 +1088,7 @@
         document.getElementById("c-sub").value = ch.subtitle || "";
         document.getElementById("c-persona").value = ch.persona || "";
         document.getElementById("c-custom-prompt").value = ch.customPrompt || "";
+        document.getElementById("c-replace-base").checked = !!ch.replaceBase;
         document.getElementById("c-visual").value = ch.visual || "";
         document.getElementById("c-intro").value = ch.intro || "";
       } else {
@@ -1066,6 +1097,7 @@
         document.getElementById("c-sub").value = "";
         document.getElementById("c-persona").value = "";
         document.getElementById("c-custom-prompt").value = "";
+        document.getElementById("c-replace-base").checked = false;
         document.getElementById("c-visual").value = "1girl, solo, korean woman, long black hair, dark eyes, curvy";
         document.getElementById("c-intro").value = "";
       }
@@ -1082,18 +1114,19 @@
       const sub = document.getElementById("c-sub").value.trim() || "1:1 커스텀 채팅";
       const persona = document.getElementById("c-persona").value.trim();
       const customPrompt = document.getElementById("c-custom-prompt").value.trim();
+      const replaceBase = document.getElementById("c-replace-base").checked;
       const visual = document.getElementById("c-visual").value.trim() || "1girl, solo, korean woman, curvy";
       const intro = document.getElementById("c-intro").value.trim();
 
-      if (!name || !persona || !intro) {
-        alert("이름, 성격 설정, 첫 상황(프롤로그)은 꼭 적어줘!");
+      if (!name || (!persona && !customPrompt) || !intro) {
+        alert("이름, 성격 또는 통짜 프롬프트, 첫 상황(프롤로그)은 꼭 적어줘!");
         return;
       }
 
       if (editId) {
         const idx = characters.findIndex(c => c.id === editId);
         if (idx !== -1) {
-          characters[idx] = { ...characters[idx], name, subtitle: sub, persona, customPrompt, visual, intro };
+          characters[idx] = { ...characters[idx], name, subtitle: sub, persona, customPrompt, replaceBase, visual, intro };
         }
         saveCharactersList();
         closeCharModal();
@@ -1107,6 +1140,7 @@
           subtitle: sub,
           persona,
           customPrompt,
+          replaceBase,
           visual,
           introStatus: `❤️호감도 50% | 👗일상복 | 📍서울`,
           intro,
@@ -1133,7 +1167,7 @@
       renderLobby();
     }
 
-    /* ========== 채팅 렌더링 ========== */
+    /* ========== 채팅 렌더링 & 다시 보내기 ========== */
     function formatNovelText(text) {
       let thoughtHtml = "";
       const thoughtMatch = text.match(/\[속마음:\s*(.*?)\]/);
@@ -1161,6 +1195,27 @@
       }
     }
 
+    function resendFromUserMsg(idx) {
+      const target = messages[idx];
+      if (!target || target.role !== "user") return;
+
+      messages = messages.slice(0, idx);
+      saveCurrentMessages();
+      renderChat();
+
+      const cleaned = (target.content || "")
+        .replace(/^📷?🎨 컷 요청:\s*/, "")
+        .replace(/^📷\s*/, "")
+        .trim();
+
+      document.getElementById("prompt").value = cleaned;
+      if ((target.content || "").includes("🎨 컷 요청:")) {
+        generateDirectImage();
+      } else {
+        sendMessage();
+      }
+    }
+
     function toggleStage() {
       stageHidden = !stageHidden;
       const mediaEl = document.getElementById("stage-media");
@@ -1169,17 +1224,53 @@
       btn.textContent = stageHidden ? "컷 펼치기" : "컷 숨기기";
     }
 
+    /* 무료 브라우저 시네마틱 컷 연출 (Runware 이미지 2컷 연속 생성 + 모션 재생) */
+    async function playFreeMotionCut(idx, btnEl) {
+      const rwKey = (localStorage.getItem("rw_key") || "").trim();
+      const currentImg = messages[idx].imgUrl;
+      if (!currentImg) return;
+
+      // Runware 키가 없으면 즉시 브라우저 자체 모션 토글
+      if (!rwKey) {
+        messages[idx].motionOn = !messages[idx].motionOn;
+        saveCurrentMessages();
+        renderChat();
+        return;
+      }
+
+      btnEl.disabled = true;
+      btnEl.textContent = "🎞️ 다음 구도 연출 중...";
+
+      try {
+        const baseTags = messages[idx].imgTags || "looking at viewer, soft lighting";
+        const nextScene = await prepareSceneTags(`${baseTags}, slight head tilt, closer gaze, subtle movement`);
+        const imgResult = await createRunwareImage(nextScene);
+        messages.push({
+          role: "assistant",
+          content: "*시선이 마주치며 미세한 움직임과 함께 다음 장면으로 이어진다.*",
+          imgUrl: imgResult.url,
+          imgTags: imgResult.usedTags,
+          imgSeed: imgResult.seed,
+          motionOn: true
+        });
+        saveCurrentMessages();
+        renderChat();
+      } catch (err) {
+        alert("연출 에러: " + err.message);
+        btnEl.disabled = false;
+        btnEl.textContent = "🎞️ 시네마틱 컷";
+      }
+    }
+
     function renderChat() {
       const ch = getCurrentChar();
       document.getElementById("header-title").textContent = ch.name;
       chatEl.innerHTML = "";
       let latestImg = null;
-      let latestVid = null;
       let latestStatus = null;
 
       messages.forEach((m, idx) => {
-        if (m.imgUrl) { latestImg = m.imgUrl; latestVid = null; }
-        if (m.vidUrl) { latestVid = m.vidUrl; }
+        if (m.imgUrl) latestImg = m.imgUrl;
         if (m.status) latestStatus = m.status;
 
         const wrap = document.createElement("div");
@@ -1210,59 +1301,61 @@
           wrap.appendChild(div);
         }
 
-        if (m.imgUrl || m.vidUrl) {
+        if (m.role === "user" && m.content) {
+          const uAct = document.createElement("div");
+          uAct.className = "user-actions";
+          const resendBtn = document.createElement("button");
+          resendBtn.type = "button";
+          resendBtn.className = "resend-btn";
+          resendBtn.textContent = "🔁 다시 보내기";
+          resendBtn.onclick = () => resendFromUserMsg(idx);
+          uAct.appendChild(resendBtn);
+          wrap.appendChild(uAct);
+        }
+
+        if (m.imgUrl) {
           const mediaBox = document.createElement("div");
           mediaBox.className = "media-box";
 
-          if (m.vidUrl) {
-            const vid = document.createElement("video");
-            vid.className = "chat-vid";
-            vid.src = m.vidUrl;
-            vid.controls = true;
-            vid.autoplay = true;
-            vid.loop = true;
-            vid.playsInline = true;
-            mediaBox.appendChild(vid);
-          } else if (m.imgUrl) {
-            const img = document.createElement("img");
-            img.className = "chat-img";
-            img.src = m.imgUrl;
-            mediaBox.appendChild(img);
+          const img = document.createElement("img");
+          img.className = "chat-img" + (m.motionOn ? " motion-active" : "");
+          img.src = m.imgUrl;
+          mediaBox.appendChild(img);
 
-            const actRow = document.createElement("div");
-            actRow.className = "action-row";
+          const actRow = document.createElement("div");
+          actRow.className = "action-row";
 
-            const vBtn = document.createElement("button");
-            vBtn.className = "mini-btn";
-            vBtn.textContent = "🎬 5초 영상";
-            vBtn.onclick = () => makeVideoFromMsg(idx, vBtn);
-            actRow.appendChild(vBtn);
+          const mBtn = document.createElement("button");
+          mBtn.className = "mini-btn";
+          mBtn.textContent = m.motionOn ? "🎞️ 다음 컷 연출" : "🎞️ 시네마틱 컷";
+          mBtn.onclick = () => playFreeMotionCut(idx, mBtn);
+          actRow.appendChild(mBtn);
 
-            if (m.imgSeed) {
-              const sBtn = document.createElement("button");
-              sBtn.className = "mini-btn seed-btn";
-              sBtn.textContent = "🔒 이 그림체 고정";
-              sBtn.onclick = () => lockSeedForChar(m.imgSeed);
-              actRow.appendChild(sBtn);
-            }
-
-            if (m.imgTags) {
-              const tBtn = document.createElement("button");
-              tBtn.className = "mini-btn tag-btn";
-              tBtn.textContent = "🏷️ 태그";
-              const tagBox = document.createElement("div");
-              tagBox.className = "tag-preview";
-              tagBox.textContent = m.imgTags;
-              tBtn.onclick = () => {
-                tagBox.style.display = tagBox.style.display === "block" ? "none" : "block";
-              };
-              actRow.appendChild(tBtn);
-              mediaBox.appendChild(actRow);
-              mediaBox.appendChild(tagBox);
-            } else {
-              mediaBox.appendChild(actRow);
-            }
+          if (m.imgSeed) {
+            const sBtn = document.createElement("button");
+            sBtn.className = "mini-btn seed-btn";
+            sBtn.textContent = "🔒 이 그림체 고정";
+            sBtn.onclick = () => lockSeedForChar(m.imgSeed);
+            actRow.appendChild(sBtn);
           }
+
+          if (m.imgTags) {
+            const tBtn = document.createElement("button");
+            tBtn.className = "mini-btn tag-btn";
+            tBtn.textContent = "🏷️ 태그";
+            const tagBox = document.createElement("div");
+            tagBox.className = "tag-preview";
+            tagBox.textContent = m.imgTags;
+            tBtn.onclick = () => {
+              tagBox.style.display = tagBox.style.display === "block" ? "none" : "block";
+            };
+            actRow.appendChild(tBtn);
+            mediaBox.appendChild(actRow);
+            mediaBox.appendChild(tagBox);
+          } else {
+            mediaBox.appendChild(actRow);
+          }
+
           wrap.appendChild(mediaBox);
         }
 
@@ -1279,11 +1372,9 @@
 
       const stage = document.getElementById("stage");
       const stageMedia = document.getElementById("stage-media");
-      if (latestVid || latestImg) {
+      if (latestImg) {
         stage.style.display = "flex";
-        stageMedia.innerHTML = latestVid
-          ? `<video src="${latestVid}" autoplay loop muted playsinline></video>`
-          : `<img src="${latestImg}" alt="캐릭터 컷" />`;
+        stageMedia.innerHTML = `<img class="motion-active" src="${latestImg}" alt="캐릭터 컷" />`;
       } else {
         stage.style.display = "none";
       }
@@ -1319,16 +1410,11 @@
       }
     }
 
-    /* ========== 설정 & Novita / Runware 관리 ========== */
+    /* ========== 설정 & Runware 관리 ========== */
     function setChatModel(id) {
       document.getElementById("model-id").value = id;
       localStorage.setItem("or_model", id);
       localStorage.setItem("or_model_manual", "1");
-    }
-
-    function setNovitaModel(id) {
-      document.getElementById("novita-vid-model").value = id;
-      localStorage.setItem("novita_vid_model", id);
     }
 
     function quickSearch(term, mode) {
@@ -1454,8 +1540,7 @@
       document.getElementById("api-key").value = localStorage.getItem("or_key") || "";
       document.getElementById("model-id").value = getActiveChatModel();
       document.getElementById("custom-rules").value = localStorage.getItem("mangi_custom_rules") || DEFAULT_CUSTOM_RULES;
-      document.getElementById("novita-key").value = localStorage.getItem("novita_key") || "";
-      document.getElementById("novita-vid-model").value = localStorage.getItem("novita_vid_model") || DEFAULT_NOVITA_MODEL;
+      document.getElementById("global-replace-base").checked = localStorage.getItem("mangi_global_replace_base") === "1";
       document.getElementById("rw-key").value = localStorage.getItem("rw_key") || "";
       document.getElementById("rw-img-model").value = localStorage.getItem("rw_img_model") || DEFAULT_RW_IMG;
       document.getElementById("rw-lora-model").value = localStorage.getItem("rw_lora_model") || "";
@@ -1470,24 +1555,38 @@
       localStorage.setItem("or_model", chosenModel);
       localStorage.setItem("or_model_manual", "1");
       localStorage.setItem("mangi_custom_rules", document.getElementById("custom-rules").value.trim() || DEFAULT_CUSTOM_RULES);
-      localStorage.setItem("novita_key", document.getElementById("novita-key").value.trim());
-      localStorage.setItem("novita_vid_model", document.getElementById("novita-vid-model").value.trim() || DEFAULT_NOVITA_MODEL);
+      localStorage.setItem("mangi_global_replace_base", document.getElementById("global-replace-base").checked ? "1" : "0");
       localStorage.setItem("rw_key", document.getElementById("rw-key").value.trim());
       localStorage.setItem("rw_img_model", cleanAirId(document.getElementById("rw-img-model").value, DEFAULT_RW_IMG));
       localStorage.setItem("rw_lora_model", cleanAirId(document.getElementById("rw-lora-model").value, ""));
       closeSettings();
     }
 
-    /* ========== 1:1 일관성 + 첨부 사진 얼굴 동기화 이미지 엔진 ========== */
+    /* ========== 통짜 프롬프트 지원 + 1:1 일관성 + 첨부 사진 얼굴 동기화 ========== */
     function buildSystemPrompt() {
       const ch = getCurrentChar();
       const mem = currentCharId ? getMemory(currentCharId) : { summary: "" };
       const customRules = localStorage.getItem("mangi_custom_rules") || DEFAULT_CUSTOM_RULES;
-      const baseBlock = ch.customPrompt && ch.customPrompt.trim()
-        ? `${ch.customPrompt.trim()}\n\n${ENGINE_RULES}`
-        : ENGINE_RULES;
+      const globalReplace = localStorage.getItem("mangi_global_replace_base") === "1";
+      const charCustom = (ch.customPrompt || "").trim();
+      const charReplace = !!ch.replaceBase;
 
-      let sys = `${baseBlock}\n\n[공통 문체·수위 지침]\n${customRules}\n\n[캐릭터 설정]\n- 이름: ${ch.name}\n- 설명: ${ch.subtitle}\n- 성격 및 관계: ${ch.persona}`;
+      let sys = "";
+      if (charCustom && charReplace) {
+        sys = `${charCustom}\n\n${CUT_FORMAT_ADDON}`;
+      } else if (globalReplace) {
+        sys = `${customRules}\n\n${charCustom ? "[캐릭터 추가 프롬프트]\n" + charCustom + "\n\n" : ""}${CUT_FORMAT_ADDON}`;
+      } else {
+        sys = `${ENGINE_RULES}\n\n[공통 문체·수위 지침]\n${customRules}`;
+        if (charCustom) {
+          sys += `\n\n[캐릭터 전용 프롬프트]\n${charCustom}`;
+        }
+      }
+
+      sys += `\n\n[캐릭터 정보]\n- 이름: ${ch.name}\n- 한 줄 소개: ${ch.subtitle || ""}`;
+      if (ch.persona) {
+        sys += `\n- 성격 및 관계: ${ch.persona}`;
+      }
       if (mem.summary) {
         sys += `\n\n[장기 기억 요약]\n${mem.summary}`;
       }
@@ -1603,88 +1702,6 @@
       return { url: data.data[0].imageURL, usedTags: finalPrompt, seed: data.data[0].seed || usedSeed };
     }
 
-    /* ========== Novita AI 무검열 I2V 영상 변환 ========== */
-    async function createNovitaVideo(imgUrl, novitaKey, novitaModel) {
-      const submitRes = await fetch("https://api.novita.ai/v3/async/img2video", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + novitaKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model_name: novitaModel,
-          image_url: imgUrl,
-          prompt: "smooth natural motion, breathing, blinking, hair swaying, subtle sensual expression, high quality animation",
-          steps: 25,
-          guidance_scale: 6.5,
-          seed: -1
-        })
-      });
-
-      const submitData = await submitRes.json();
-      if (!submitRes.ok || submitData.error || submitData.message && !submitData.task_id && !submitData.data?.task_id) {
-        throw new Error(submitData.error || submitData.message || `Novita 요청 실패 (${submitRes.status})`);
-      }
-
-      const taskId = submitData.task_id || submitData.data?.task_id;
-      if (!taskId) throw new Error("Novita task_id를 받지 못했어.");
-
-      for (let i = 0; i < 60; i++) {
-        await new Promise(r => setTimeout(r, 3000));
-        const pollRes = await fetch(`https://api.novita.ai/v3/async/task-result?task_id=${encodeURIComponent(taskId)}`, {
-          method: "GET",
-          headers: {
-            "Authorization": "Bearer " + novitaKey
-          }
-        });
-        const pollData = await pollRes.json();
-        const taskInfo = pollData.task || pollData.data || pollData;
-        const status = (taskInfo.status || "").toUpperCase();
-
-        if (status === "TASK_STATUS_FAILED" || status === "FAILED") {
-          throw new Error(taskInfo.reason || "Novita 영상 생성 실패");
-        }
-
-        const videoUrl =
-          taskInfo.videos?.[0]?.video_url ||
-          taskInfo.video_url ||
-          pollData.videos?.[0]?.video_url ||
-          "";
-
-        if (videoUrl) {
-          return videoUrl;
-        }
-      }
-
-      throw new Error("Novita 영상 생성 시간 초과 (3분 경과)");
-    }
-
-    async function makeVideoFromMsg(idx, btnEl) {
-      const novitaKey = (localStorage.getItem("novita_key") || "").trim();
-      const novitaModel = (localStorage.getItem("novita_vid_model") || DEFAULT_NOVITA_MODEL).trim();
-      const imgUrl = messages[idx].imgUrl;
-
-      if (!novitaKey) {
-        alert("무검열 영상을 만들려면 [설정]에서 Novita AI API Key를 먼저 넣어줘!");
-        openSettings();
-        return;
-      }
-
-      btnEl.disabled = true;
-      btnEl.textContent = "⏳ Novita 무검열 영상 생성 중...";
-
-      try {
-        const videoUrl = await createNovitaVideo(imgUrl, novitaKey, novitaModel);
-        messages[idx].vidUrl = videoUrl;
-        saveCurrentMessages();
-        renderChat();
-      } catch (err) {
-        alert("Novita 영상 에러: " + err.message);
-        btnEl.disabled = false;
-        btnEl.textContent = "🎬 5초 영상";
-      }
-    }
-
     async function generateDirectImage() {
       const input = document.getElementById("prompt");
       let text = input.value.trim();
@@ -1717,7 +1734,8 @@
           content: "",
           imgUrl: imgResult.url,
           imgTags: imgResult.usedTags,
-          imgSeed: imgResult.seed
+          imgSeed: imgResult.seed,
+          motionOn: true
         });
         saveCurrentMessages();
         renderChat();
@@ -1835,7 +1853,8 @@
           imgUrl: imgUrl,
           imgTags: imgTags,
           imgSeed: imgSeed,
-          status: status
+          status: status,
+          motionOn: !!imgUrl
         });
         saveCurrentMessages();
         renderChat();
