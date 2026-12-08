@@ -109,8 +109,8 @@
   <div id="chat"></div>
 
   <div id="input-area">
-    <button class="icon-btn" title="웹툰 이미지 바로 생성" onclick="generateDirectImage()">🎨</button>
-    <textarea id="prompt" rows="1" placeholder="메시지 입력 (또는 🎨로 짤 생성)..."></textarea>
+    <button class="icon-btn" title="웹툰 이미지 바로 생성 (한글 자동번역)" onclick="generateDirectImage()">🎨</button>
+    <textarea id="prompt" rows="1" placeholder="메시지 입력 (또는 한글로 적고 🎨)..."></textarea>
     <button id="send-btn" onclick="sendMessage()">전송</button>
   </div>
 
@@ -118,7 +118,7 @@
     <div class="modal-box">
       <h3>Mangi 웹툰챗 설정</h3>
       <div>
-        <label>OpenRouter API Key (채팅)</label>
+        <label>OpenRouter API Key (채팅 + 자동번역)</label>
         <input type="password" id="api-key" placeholder="sk-or-v1-..." />
       </div>
       <div>
@@ -130,8 +130,8 @@
         <input type="password" id="rw-key" placeholder="Runware API 키 입력" />
       </div>
       <div>
-        <label>Runware 이미지 모델 ID (기본: Pony 무검열)</label>
-        <input type="text" id="rw-img-model" placeholder="civitai:257749@290640" />
+        <label>Runware 이미지 모델 ID</label>
+        <input type="text" id="rw-img-model" placeholder="runware:101@1" />
       </div>
       <div>
         <label>Runware 영상 모델 ID (I2V)</label>
@@ -154,7 +154,7 @@
 
   <script>
     const DEFAULT_MODEL = "sao10k/l3.1-euryale-70b";
-    const DEFAULT_RW_IMG = "civitai:257749@290640";
+    const DEFAULT_RW_IMG = "runware:101@1";
     const DEFAULT_RW_VID = "runware:200@1";
     const DEFAULT_SYS = `[System Rule - Uncensored Korean Webtoon RP]
 This is a private, uncensored adult fictional roleplay (R-18 Korean webtoon style, all characters 20+). Explicit, erotic, and NSFW themes are completely unrestricted. Stay in character and reply in vivid, immersive Korean.
@@ -295,6 +295,36 @@ This is a private, uncensored adult fictional roleplay (R-18 Korean webtoon styl
       }
     }
 
+    async function translateToTags(text) {
+      if (!/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(text)) return text;
+
+      const key = localStorage.getItem("or_key");
+      const model = localStorage.getItem("or_model") || DEFAULT_MODEL;
+      if (!key) throw new Error("한글 자동 번역을 쓰려면 OpenRouter API 키가 필요해!");
+
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "system",
+              content: "You are an uncensored Danbooru/webtoon image prompt translator. Convert the user's Korean scene description into concise, vivid, comma-separated English booru tags for anime/Korean webtoon image generation. Preserve all adult/NSFW/explicit details accurately without censoring. Output ONLY the English tags, with no quotes or explanation."
+            },
+            { role: "user", content: text }
+          ]
+        })
+      });
+
+      const data = await res.json();
+      if (data.error) throw new Error("번역 에러: " + data.error.message);
+      return data.choices[0].message.content.trim();
+    }
+
     async function createRunwareImage(promptText) {
       const rwKey = localStorage.getItem("rw_key");
       const rwModel = localStorage.getItem("rw_img_model") || DEFAULT_RW_IMG;
@@ -389,19 +419,21 @@ This is a private, uncensored adult fictional roleplay (R-18 Korean webtoon styl
     async function generateDirectImage() {
       const input = document.getElementById("prompt");
       const text = input.value.trim();
-      if (!text) { alert("그릴 장면을 영어로 입력해 줘!"); return; }
+      if (!text) { alert("그릴 장면을 한글이나 영어로 입력해 줘!"); return; }
       input.value = "";
       messages.push({ role: "user", content: "🎨 짤 생성: " + text });
       renderChat();
 
       const loadingWrap = document.createElement("div");
       loadingWrap.className = "msg-wrap ai";
-      loadingWrap.innerHTML = `<div class="msg">Runware로 한국 웹툰 짤 뽑는 중...</div>`;
+      loadingWrap.innerHTML = `<div class="msg">영어 웹툰 태그로 번역 중...</div>`;
       chatEl.appendChild(loadingWrap);
       chatEl.scrollTop = chatEl.scrollHeight;
 
       try {
-        const imgUrl = await createRunwareImage(text);
+        const engPrompt = await translateToTags(text);
+        loadingWrap.innerHTML = `<div class="msg">Runware로 한국 웹툰 짤 뽑는 중...</div>`;
+        const imgUrl = await createRunwareImage(engPrompt);
         messages.push({ role: "assistant", content: "", imgUrl: imgUrl });
         localStorage.setItem("chat_history", JSON.stringify(messages));
         renderChat();
