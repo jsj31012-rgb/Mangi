@@ -3,263 +3,612 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0e0f13" />
+  <meta name="theme-color" content="#0d0e12" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Mangi - 인터랙티브 소설</title>
-  <link rel="manifest" href='data:application/manifest+json,{"name":"Mangi","short_name":"Mangi","start_url":"https://jsj31012-rgb.github.io/Mangi/","display":"standalone","background_color":"#0e0f13","theme_color":"#0e0f13"}' />
+  <title>Mangi - 크랙 스타일 1:1 캐릭터 챗</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Mangi","short_name":"Mangi","start_url":"https://jsj31012-rgb.github.io/Mangi/","display":"standalone","background_color":"#0d0e12","theme_color":"#0d0e12"}' />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
-      background: #0e0f13; color: #eceef4;
-      height: 100dvh; overscroll-behavior-y: none; display: flex; flex-direction: column; overflow: hidden;
+      background: #0d0e12; color: #f1f2f6;
+      height: 100dvh; overscroll-behavior-y: none; position: relative; overflow: hidden;
+    }
+    #bg-blur {
+      position: fixed; inset: 0; background-size: cover; background-position: center;
+      filter: blur(30px) brightness(0.18); z-index: -1; transition: background-image 0.5s ease;
     }
 
-    @keyframes sceneMotion {
-      0% { transform: scale(1) translateY(0px); }
-      50% { transform: scale(1.035) translateY(-3px); }
-      100% { transform: scale(1) translateY(0px); }
+    /* ========== 로비 (캐릭터 목록) ========== */
+    #lobby-view {
+      display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
     }
-    .motion-on {
-      animation: sceneMotion 6s ease-in-out infinite;
+    .lobby-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 16px; background: rgba(13, 14, 18, 0.96);
+      border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;
+    }
+    .logo-wrap { display: flex; align-items: center; gap: 8px; }
+    .logo-title { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+    .logo-badge {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+      background: #ff477e; color: #fff;
+    }
+    .lobby-hdr-btns { display: flex; gap: 6px; }
+    .lobby-hdr-btns button {
+      background: rgba(255,255,255,0.09); color: #eee; border: 1px solid rgba(255,255,255,0.12);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .lobby-hdr-btns button.primary {
+      background: rgba(255, 71, 126, 0.22); border-color: rgba(255, 71, 126, 0.5); color: #ffd6e4;
+    }
+    .lobby-scroll {
+      flex: 1; overflow-y: auto; padding: 14px 14px 36px 14px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .char-card {
+      background: rgba(22, 23, 30, 0.95); border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 14px; padding: 14px; cursor: pointer; transition: transform 0.15s;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .char-card:active { transform: scale(0.985); }
+    .card-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .card-name { font-size: 16px; font-weight: 800; color: #fff; }
+    .card-tag-pill {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px;
+      background: rgba(255, 71, 126, 0.2); color: #ffa3be; border: 1px solid rgba(255,71,126,0.38);
+    }
+    .card-progress {
+      font-size: 10px; padding: 2px 7px; border-radius: 10px;
+      background: rgba(65, 185, 130, 0.2); color: #8be9bd; border: 1px solid rgba(65,185,130,0.4);
+    }
+    .card-sub { font-size: 12px; color: #ff94b2; font-weight: 600; }
+    .card-desc { font-size: 13px; color: #c5c7d4; line-height: 1.5; }
+    .card-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .enter-hint { font-size: 12px; font-weight: 700; color: #ff759f; }
+    .card-btn-group { display: flex; gap: 6px; }
+    .card-mini-btn {
+      background: rgba(255,255,255,0.08); color: #ccc; border: none;
+      padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
     }
 
+    /* ========== 채팅 화면 ========== */
+    #chat-view {
+      display: none; flex-direction: column; height: 100dvh; overflow: hidden;
+    }
     header {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 12px; background: rgba(14, 15, 19, 0.96);
-      border-bottom: 1px solid rgba(255,255,255,0.08); gap: 6px; flex-shrink: 0;
+      padding: 9px 10px; background: rgba(13, 14, 18, 0.96);
+      border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 10; gap: 4px; flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .back-btn {
+      background: rgba(255,255,255,0.12); color: #fff; border: none;
+      padding: 5px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; flex-shrink: 0;
     }
     header h1 {
-      font-size: 15px; font-weight: 700; color: #fff;
+      font-size: 14px; color: #fff; font-weight: 700;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .hdr-btns { display: flex; gap: 4px; flex-shrink: 0; }
-    header button {
-      background: rgba(255,255,255,0.08); color: #e4e6ee; border: 1px solid rgba(255,255,255,0.1);
-      padding: 6px 8px; border-radius: 7px; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+    .hdr-btns { display: flex; gap: 3px; flex-shrink: 0; }
+    header button.tool-btn {
+      background: rgba(255,255,255,0.09); color: #eee; border: none; padding: 5px 6px;
+      border-radius: 6px; font-size: 11px; cursor: pointer; white-space: nowrap;
     }
-    header button:active { background: rgba(255,255,255,0.16); }
-
+    header button.tool-btn.active-pill {
+      background: rgba(255, 71, 126, 0.26); color: #ffd6e4; border: 1px solid rgba(255, 71, 126, 0.45);
+    }
+    #status-bar {
+      display: none; padding: 6px 12px; background: rgba(255, 71, 126, 0.12);
+      border-bottom: 1px solid rgba(255, 71, 126, 0.24); font-size: 11.5px; color: #ffb8cd;
+      text-align: center; white-space: nowrap; overflow-x: auto; flex-shrink: 0;
+    }
     #stage {
-      display: none; position: relative; width: 100%; max-height: 34dvh;
-      background: #08090c; border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: none; position: relative; width: 100%; max-height: 36dvh;
+      background: #07080a; border-bottom: 1px solid rgba(255,255,255,0.09);
       justify-content: center; align-items: center; overflow: hidden; flex-shrink: 0;
     }
     #stage img {
-      max-height: 34dvh; width: auto; max-width: 100%; object-fit: contain; display: block;
+      max-height: 36dvh; width: auto; max-width: 100%; object-fit: contain; display: block;
     }
     #stage-toggle {
-      position: absolute; right: 10px; bottom: 8px; background: rgba(0,0,0,0.68);
-      color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 4px 9px;
+      position: absolute; right: 10px; bottom: 8px; background: rgba(0,0,0,0.72);
+      color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 4px 8px;
       border-radius: 12px; font-size: 11px; cursor: pointer;
     }
-
-    #story {
-      flex: 1; overflow-y: auto; padding: 16px 14px 20px 14px;
-      display: flex; flex-direction: column; gap: 16px;
+    #chat {
+      flex: 1; overflow-y: auto; padding: 14px 12px 18px 12px;
+      display: flex; flex-direction: column; gap: 15px;
     }
-    .turn { display: flex; flex-direction: column; max-width: 95%; }
-    .turn.user { align-self: flex-end; align-items: flex-end; }
-    .turn.ai { align-self: flex-start; align-items: flex-start; width: 100%; max-width: 100%; }
-
-    .bubble {
-      padding: 13px 15px; border-radius: 14px; line-height: 1.78; font-size: 15px;
+    .msg-wrap { display: flex; flex-direction: column; max-width: 94%; }
+    .msg-wrap.user { align-self: flex-end; align-items: flex-end; }
+    .msg-wrap.ai { align-self: flex-start; align-items: flex-start; width: 100%; max-width: 100%; }
+    .char-header-row {
+      display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 4px;
+    }
+    .char-name { font-size: 12.5px; color: #ff7aa2; font-weight: 700; margin-left: 2px; }
+    .msg-actions-inline { display: flex; gap: 6px; align-items: center; }
+    .edit-msg-btn {
+      background: none; border: none; color: #8a8f9e; font-size: 11px; cursor: pointer; padding: 0 4px;
+    }
+    .swipe-bar {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.07); border-radius: 10px; padding: 2px 6px;
+      font-size: 11px; color: #ccc;
+    }
+    .swipe-bar button {
+      background: none; border: none; color: #ff8fb1; font-weight: 700; cursor: pointer; padding: 0 3px;
+    }
+    .msg {
+      padding: 13px 14px; border-radius: 14px; line-height: 1.76; font-size: 14.5px;
       word-break: keep-all; overflow-wrap: break-word;
     }
-    .turn.user .bubble {
-      background: #283b56; color: #f5f8ff; border-bottom-right-radius: 4px;
+    .user .msg {
+      background: #2b4566; color: #fff; border-bottom-right-radius: 4px;
     }
-    .turn.ai .bubble {
-      width: 100%; background: #16181f; color: #e8eaf0;
-      border: 1px solid rgba(255,255,255,0.06); border-radius: 14px;
+    .ai .msg {
+      width: 100%; background: #161820; color: #eaecf2;
+      border: 1px solid rgba(255,255,255,0.07); border-left: 3px solid #ff477e;
+      border-radius: 12px;
     }
-    .action-text { color: #9ea4b5; font-style: italic; }
-    .quote-text { color: #ffffff; font-weight: 600; }
+    .narration { color: #a5a8b8; }
+    .dialogue { color: #ffffff; font-weight: 600; }
+    .inner-thought {
+      display: block; margin-top: 10px; padding: 8px 10px;
+      background: rgba(255, 71, 126, 0.09); border-radius: 8px;
+      border: 1px dashed rgba(255, 122, 162, 0.32);
+      color: #ffbdd0; font-size: 12.5px; line-height: 1.5;
+    }
+    .media-box { margin-top: 10px; width: 100%; max-width: 320px; }
+    .chat-img {
+      width: 100%; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); display: block;
+    }
+    .action-row { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      background: rgba(65, 185, 130, 0.18); color: #9cf2c9;
+      border: 1px solid rgba(65, 185, 130, 0.42);
+      padding: 5px 9px; border-radius: 14px; font-size: 11.5px; cursor: pointer;
+    }
+    .mini-btn.tag-btn {
+      background: rgba(255, 255, 255, 0.08); color: #bbb;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .tag-preview {
+      display: none; margin-top: 6px; padding: 7px 9px; border-radius: 8px;
+      background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.1);
+      font-size: 11px; color: #a8b2c1; font-family: monospace; line-height: 1.45;
+      word-break: break-all;
+    }
 
-    .turn-tools {
-      display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap;
+    /* ========== 하단 컨트롤 & 입력창 ========== */
+    #input-controls-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 12px 2px 12px; background: rgba(13, 14, 18, 0.98);
+      border-top: 1px solid rgba(255,255,255,0.08); gap: 6px; flex-shrink: 0;
     }
-    .tool-chip {
-      background: rgba(255,255,255,0.06); color: #b4b9c8; border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 10px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    .pill-toggle {
+      background: rgba(255,255,255,0.08); color: #aaa;
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
+      padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .tool-chip:active { background: rgba(255,255,255,0.14); }
-
-    .cut-box {
-      margin-top: 10px; width: 100%; max-width: 320px; overflow: hidden; border-radius: 10px;
+    .pill-toggle.on {
+      background: rgba(255, 71, 126, 0.22); color: #ffd6e4; border-color: rgba(255, 71, 126, 0.5);
     }
-    .cut-box img {
-      width: 100%; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); display: block;
+    .pill-toggle.green-on {
+      background: rgba(65, 185, 130, 0.2); color: #9cf2c9; border-color: rgba(65, 185, 130, 0.45);
     }
-
-    #bottom-bar {
-      background: rgba(14, 15, 19, 0.98);
-      border-top: 1px solid rgba(255,255,255,0.08);
-      padding: 8px 10px 22px 10px; flex-shrink: 0;
+    #input-area {
+      display: flex; padding: 6px 10px 22px 10px; background: rgba(13, 14, 18, 0.98);
+      gap: 6px; align-items: center; flex-shrink: 0;
     }
-    #input-row {
-      display: flex; gap: 6px; align-items: flex-end;
-    }
-    .circle-btn {
-      width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.12);
-      background: #20232c; color: #fff; font-size: 16px; cursor: pointer; flex-shrink: 0;
+    .icon-btn {
+      background: #232630; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 50%;
+      width: 38px; height: 38px; font-size: 16px; cursor: pointer; flex-shrink: 0;
     }
     #prompt {
-      flex: 1; background: #1c1f27; color: #fff; border: 1px solid #323746;
-      border-radius: 20px; padding: 10px 14px; font-size: 15px; line-height: 1.4;
-      outline: none; resize: none; max-height: 120px; min-width: 0;
+      flex: 1; background: #1c1f27; color: #fff; border: 1px solid #353947;
+      border-radius: 20px; padding: 9px 14px; font-size: 14.5px; outline: none; resize: none; min-width: 0;
     }
     #send-btn {
-      background: #4b7bec; color: #fff; border: none; border-radius: 20px;
-      padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+      background: #ff477e; color: #fff; border: none; border-radius: 20px;
+      padding: 9px 15px; font-weight: bold; font-size: 13.5px; cursor: pointer; flex-shrink: 0;
     }
-    #send-btn.stop { background: #c0392b; }
 
-    /* ========== 설정 모달 ========== */
-    #settings-modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      justify-content: center; align-items: center; padding: 14px; z-index: 100;
+    /* ========== 모달 공통 ========== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.86);
+      justify-content: center; align-items: center; padding: 12px; z-index: 100;
     }
-    .modal-card {
-      background: #181a21; border: 1px solid #2e3342; border-radius: 14px;
-      width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto;
-      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    .modal-box {
+      background: #181a21; padding: 18px; border-radius: 14px; width: 100%; max-width: 520px;
+      display: flex; flex-direction: column; gap: 11px; max-height: 90dvh; overflow-y: auto;
+      border: 1px solid #313544;
     }
-    .modal-card h2 { font-size: 16px; color: #fff; }
-    .modal-card label { font-size: 12px; color: #a7aec0; display: block; margin-bottom: 4px; }
-    .modal-card input, .modal-card textarea {
-      width: 100%; background: #232732; color: #f2f4f8; border: 1px solid #394052;
-      border-radius: 8px; padding: 9px 11px; font-size: 13.5px; line-height: 1.5;
+    .modal-box label { font-size: 12px; color: #a7aec0; display: block; margin-bottom: 4px; }
+    .modal-box input, .modal-box textarea {
+      width: 100%; background: #232732; color: #fff; border: 1px solid #3c4254;
+      border-radius: 8px; padding: 9px 10px; font-size: 13.5px; line-height: 1.5;
     }
-    .modal-card textarea.prompt-area {
-      min-height: 210px; resize: vertical;
+    .modal-box textarea.long-prompt {
+      min-height: 170px; resize: vertical;
     }
+    .hint-text { font-size: 11.5px; color: #8e96aa; line-height: 1.45; }
     .search-box {
-      background: #12141a; border: 1px solid #2b3040; border-radius: 10px;
-      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      background: #12141a; border: 1px solid #2c3140; border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
     }
-    .search-row { display: flex; gap: 6px; }
-    .search-row input { flex: 1; min-width: 0; }
-    .search-row button {
-      background: #4b7bec; color: #fff; border: none; border-radius: 8px;
-      padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    .search-row { display: flex; gap: 5px; }
+    .search-row input { flex: 1; padding: 8px 10px; font-size: 13px; min-width: 0; }
+    .search-btn {
+      background: #ff477e; color: #fff; border: none; border-radius: 8px;
+      padding: 0 11px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
-    #rw-results {
-      display: none; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto;
+    .search-btn.lora { background: #7c5cff; }
+    .chip-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .chip {
+      background: #222631; color: #ccd2e0; border: 1px solid #383e50; border-radius: 12px;
+      padding: 3px 8px; font-size: 11px; cursor: pointer;
     }
-    .rw-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: #1c202a; border: 1px solid #2d3344; border-radius: 8px; padding: 7px 9px;
+    .chip.llm-chip {
+      background: rgba(65, 185, 130, 0.15); color: #9cf2c9; border-color: rgba(65, 185, 130, 0.4);
     }
-    .rw-item-info { min-width: 0; flex: 1; }
-    .rw-item-name { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rw-item-air { font-size: 11px; color: #8bb4ff; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rw-apply {
-      background: rgba(75, 123, 236, 0.25); color: #c7dcff; border: 1px solid rgba(75, 123, 236, 0.5);
-      border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    #rw-search-results {
+      display: none; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto;
     }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-    .modal-actions button { padding: 8px 14px; border-radius: 8px; border: none; font-size: 13px; cursor: pointer; }
-    .btn-close { background: #333846; color: #e2e6f0; }
-    .btn-save { background: #4b7bec; color: #fff; font-weight: 700; }
+    .model-item {
+      display: flex; align-items: center; gap: 8px; background: #1d202b;
+      border: 1px solid #2f3445; border-radius: 8px; padding: 7px;
+    }
+    .model-thumb {
+      width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: #111; flex-shrink: 0;
+    }
+    .model-info { flex: 1; min-width: 0; }
+    .model-name { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-air { font-size: 11px; color: #ff8fb1; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-meta { font-size: 10px; color: #888; }
+    .apply-btn {
+      background: rgba(255, 71, 126, 0.25); color: #ffd6e4; border: 1px solid rgba(255, 71, 126, 0.5);
+      border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .apply-btn.lora {
+      background: rgba(124, 92, 255, 0.25); color: #e0d6ff; border-color: rgba(124, 92, 255, 0.5);
+    }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .modal-btns button { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; }
+    .save-btn { background: #ff477e; color: #fff; font-weight: bold; }
+    .close-btn { background: #343846; color: #fff; }
   </style>
 </head>
 <body>
-  <header>
-    <h1 id="page-title">인터랙티브 소설</h1>
-    <div class="hdr-btns">
-      <button onclick="continueTurn()">이어쓰기</button>
-      <button onclick="rerollTurn()">다시뽑기</button>
-      <button onclick="resetStory()">새 소설</button>
-      <button onclick="openSettings()">설정</button>
-    </div>
-  </header>
+  <div id="bg-blur"></div>
 
-  <div id="stage">
-    <div id="stage-view"></div>
-    <button id="stage-toggle" onclick="toggleStage()">숨기기</button>
+  <!-- ========== 로비 (캐릭터 목록) ========== -->
+  <div id="lobby-view">
+    <div class="lobby-header">
+      <div class="logo-wrap">
+        <span class="logo-title">MANGI</span>
+        <span class="logo-badge">CRACK STYLE</span>
+      </div>
+      <div class="lobby-hdr-btns">
+        <button class="primary" onclick="openCharModal()">+ 새 캐릭터</button>
+        <button onclick="openPersonaModal()">👤 내 페르소나</button>
+        <button onclick="openSettings()">⚙️ 설정</button>
+      </div>
+    </div>
+
+    <div class="lobby-scroll" id="character-list"></div>
   </div>
 
-  <div id="story"></div>
+  <!-- ========== 1:1 캐릭터 챗 화면 ========== -->
+  <div id="chat-view">
+    <header>
+      <div class="title-wrap">
+        <button class="back-btn" onclick="backToLobby()">← 목록</button>
+        <h1 id="header-title">캐릭터</h1>
+      </div>
+      <div class="hdr-btns">
+        <button id="note-btn" class="tool-btn" onclick="openNoteModal()">📌 상황노트</button>
+        <button class="tool-btn" onclick="openPersonaModal()">👤 내설정</button>
+        <button class="tool-btn" onclick="continueStory()">이어쓰기</button>
+        <button class="tool-btn" onclick="rerollLast()">다시뽑기</button>
+        <button class="tool-btn" onclick="clearChat()">새채팅</button>
+        <button class="tool-btn" onclick="openSettings()">설정</button>
+      </div>
+    </header>
 
-  <div id="bottom-bar">
-    <div id="input-row">
-      <button type="button" class="circle-btn" title="장면 컷 생성" onclick="drawSceneCut()">🎨</button>
-      <textarea id="prompt" rows="1" placeholder="행동(*행동*), 대사, 또는 전개 방향 입력..."></textarea>
-      <button type="button" id="send-btn" onclick="handleSendOrStop()">전송</button>
+    <div id="status-bar"></div>
+    <div id="stage">
+      <div id="stage-media"></div>
+      <button id="stage-toggle" onclick="toggleStage()">사진 숨기기</button>
+    </div>
+    <div id="chat"></div>
+
+    <div id="input-controls-bar">
+      <button type="button" id="auto-img-toggle" class="pill-toggle" onclick="toggleAutoImg()">📷 자동 실사컷 OFF</button>
+      <button type="button" id="seed-status-btn" class="pill-toggle green-on" onclick="clearLockedSeed()">🇰🇷🇯🇵 동양 실사 고정 ON</button>
+    </div>
+
+    <div id="input-area">
+      <button type="button" class="icon-btn" title="현재 장면 한국/일본 실사 사진 생성" onclick="generateDirectImage()">📷</button>
+      <textarea id="prompt" rows="1" placeholder="행동(*행동*), 대사, 또는 사진 묘사 후 📷..."></textarea>
+      <button id="send-btn" onclick="sendMessage()">전송</button>
     </div>
   </div>
 
-  <div id="settings-modal">
-    <div class="modal-card">
-      <h2>소설 엔진 & API 설정</h2>
+  <!-- ========== 내 페르소나 모달 ========== -->
+  <div id="persona-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>👤 내 페르소나 (주인공 설정)</h3>
+      <div class="hint-text">내가 누구인지 적어두면 모든 대화에서 캐릭터가 내 이름, 나이, 관계 설정을 정확히 인식하고 반응해.</div>
+      <div>
+        <label>내 이름 / 호칭</label>
+        <input type="text" id="p-name" placeholder="예: 준석 (20대 후반, 옆집 오빠 / 팀장님)" />
+      </div>
+      <div>
+        <label>내 배경 & 캐릭터와의 관계</label>
+        <textarea id="p-desc" rows="5" placeholder="예: 29세 직장인. 무심한 듯 다정하게 챙겨주는 성격이며, 상대방이 먼저 다가올 때 여유롭게 받아준다."></textarea>
+      </div>
+      <div class="modal-btns">
+        <button class="close-btn" onclick="closePersonaModal()">닫기</button>
+        <button class="save-btn" onclick="savePersona()">저장</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- ========== 상황 노트 (Author's Note) 모달 ========== -->
+  <div id="note-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>📌 상황 노트 (매 턴 강제 기억)</h3>
+      <div class="hint-text">대화가 길어져도 잊지 말아야 할 핵심 사건, 현재 감정선, 수위나 전개 방향을 적어두면 매 턴 AI 머릿속에 바로 주입돼.</div>
+      <div>
+        <label>현재 상황 & 전개 지시</label>
+        <textarea id="note-text" rows="8" placeholder="예: 둘은 이미 서로 마음을 확인한 상태. 단둘이 있을 땐 반말을 섞어 쓰며 거침없이 스킨십을 나눈다."></textarea>
+      </div>
+      <div class="modal-btns">
+        <button class="close-btn" onclick="closeNoteModal()">닫기</button>
+        <button class="save-btn" onclick="saveNoteModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 캐릭터 생성 / 프롬프트 수정 모달 ========== -->
+  <div id="char-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="char-modal-title">✨ 새 크랙 스타일 캐릭터</h3>
+      <input type="hidden" id="edit-char-id" value="" />
+      <div>
+        <label>캐릭터 이름 & 나이</label>
+        <input type="text" id="c-name" placeholder="예: 서아 (24세)" />
+      </div>
+      <div>
+        <label>한 줄 소개</label>
+        <input type="text" id="c-sub" placeholder="예: 비 오는 밤 우산 없이 집 앞에 찾아온 전 여친" />
+      </div>
+      <div>
+        <label>캐릭터 시트 (성격, 말투, 과거 서사, 금기·취향 — 길게 작성 가능)</label>
+        <textarea id="c-persona" class="long-prompt" rows="8" placeholder="크랙이나 제타처럼 캐릭터의 말투 예시, 속마음, 행동 패턴을 길게 적어줘."></textarea>
+      </div>
+      <div>
+        <label>실사 외모 영어 태그 (한국/일본 실제 인물 특징)</label>
+        <input type="text" id="c-visual" placeholder="예: korean woman, 24yo, natural makeup, long straight black hair, dark brown eyes, slender curvy body" />
+      </div>
+      <div>
+        <label>첫 인사 1 (기본 오프닝)</label>
+        <textarea id="c-intro" rows="4" placeholder="*현관문을 열자 비에 젖은 셔츠 차림의 서아가 고개를 숙인 채 서 있었다.*&#10;&#10;&quot;...갈 데가 없어서 왔어. 오늘 밤만 재워주면 안 돼?&quot;"></textarea>
+      </div>
+      <div>
+        <label>첫 인사 2 (스와이프용 다른 시작 - 선택)</label>
+        <textarea id="c-intro2" rows="3" placeholder="다른 분위기로 시작하고 싶을 때 적어두면 채팅창에서 ◀ 1/2 ▶로 바로 바꿀 수 있어."></textarea>
+      </div>
+      <div class="modal-btns">
+        <button class="close-btn" onclick="closeCharModal()">닫기</button>
+        <button class="save-btn" onclick="saveCharacter()">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== API & 모델 설정 모달 ========== -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>⚙️ API & 모델 설정 (저렴한 실속 세팅)</h3>
       <div>
         <label>OpenRouter API Key</label>
-        <input type="password" id="or-key" placeholder="sk-or-v1-..." />
+        <input type="password" id="api-key" placeholder="sk-or-v1-..." />
       </div>
-
       <div>
-        <label>대화 모델 ID</label>
-        <input type="text" id="or-model" placeholder="x-ai/grok-4.7" />
+        <label>채팅 모델 ID (기본: 가성비 최고 DeepSeek V3)</label>
+        <input type="text" id="model-id" placeholder="deepseek/deepseek-chat-v3-0324" />
+        <div class="chip-row" style="margin-top:6px;">
+          <button type="button" class="chip llm-chip" onclick="setChatModel('deepseek/deepseek-chat-v3-0324')">DeepSeek V3 (100턴 약 300원)</button>
+          <button type="button" class="chip llm-chip" onclick="setChatModel('x-ai/grok-4.3')">Grok 4.3 (무검열 가성비)</button>
+          <button type="button" class="chip llm-chip" onclick="setChatModel('x-ai/grok-4.7')">Grok 4.7 (플래그십)</button>
+        </div>
       </div>
-
       <div>
-        <label>소설 시스템 프롬프트 (네가 작성한 프롬프트 입력)</label>
-        <textarea id="sys-prompt" class="prompt-area" placeholder="여기에 인터랙티브 소설 세계관, 문체, 규칙 프롬프트를 적어줘."></textarea>
-      </div>
-
-      <div>
-        <label>첫 시작 장면 (오프닝)</label>
-        <textarea id="opening-text" rows="4" placeholder="새 소설을 시작할 때 먼저 출력될 첫 장면을 적어줘."></textarea>
-      </div>
-
-      <div>
-        <label>Runware API Key (장면 컷 생성용 - 선택)</label>
-        <input type="password" id="rw-key" placeholder="Runware API 키" />
+        <label>공통 문체·전개 프롬프트 (통짜 프롬프트 붙여넣기 가능)</label>
+        <textarea id="custom-rules" class="long-prompt" rows="6"></textarea>
       </div>
 
       <div class="search-box">
-        <label style="margin:0;">Runware 이미지 모델 검색</label>
+        <label style="margin:0; color:#ff8fb1; font-weight:700;">📷 한국·일본 실사 이미지 모델 검색 (Runware)</label>
+        <div class="hint-text">2D 웹툰 모델 대신 <b>realistic</b>, <b>flux</b>, <b>cyberrealistic</b>, <b>pony</b> 계열 실사 모델을 적용해야 한국·일본 실제 사람처럼 나와!</div>
+        <div style="margin-top:4px;">
+          <label>Runware API Key</label>
+          <input type="password" id="rw-key" placeholder="Runware API 키 입력" />
+        </div>
         <div class="search-row">
-          <input type="text" id="rw-query" value="illustrious" placeholder="모델 검색어" />
-          <button type="button" onclick="searchRwModels()">검색</button>
+          <input type="text" id="rw-search-query" value="realistic" placeholder="검색어 (realistic, flux, cyberrealistic)" />
+          <button type="button" class="search-btn" onclick="searchRunwareModels('checkpoint')">실사 베이스</button>
+          <button type="button" class="search-btn lora" onclick="searchRunwareModels('lora')">실사 LoRA</button>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" onclick="quickSearch('realistic', 'checkpoint')">#realistic</button>
+          <button type="button" class="chip" onclick="quickSearch('cyberrealistic', 'checkpoint')">#cyberrealistic</button>
+          <button type="button" class="chip" onclick="quickSearch('flux', 'checkpoint')">#flux</button>
+          <button type="button" class="chip" onclick="quickSearch('korean', 'lora')">#korean (LoRA)</button>
         </div>
         <div id="rw-results"></div>
       </div>
 
       <div>
-        <label>이미지 베이스 모델 (AIR ID)</label>
-        <input type="text" id="rw-model" placeholder="runware:101@1" />
+        <label>1. 메인 실사 이미지 모델 (Checkpoint)</label>
+        <input type="text" id="rw-img-model" placeholder="위에서 [실사 베이스] 검색 후 적용" />
       </div>
-
-      <div class="modal-actions">
-        <button type="button" class="btn-close" onclick="closeSettings()">닫기</button>
-        <button type="button" class="btn-save" onclick="saveSettings()">저장</button>
+      <div>
+        <label>2. 한국·일본 인물 보정 LoRA (선택)</label>
+        <input type="text" id="rw-lora-model" placeholder="선택사항: [실사 LoRA] 검색 후 적용" />
+      </div>
+      <div class="modal-btns">
+        <button class="close-btn" onclick="closeSettings()">닫기</button>
+        <button class="save-btn" onclick="saveSettings()">저장</button>
       </div>
     </div>
   </div>
 
   <script>
-    const DEFAULT_OR_MODEL = "x-ai/grok-4.7";
-    const DEFAULT_RW_MODEL = "runware:101@1";
-    const DEFAULT_SYS_PROMPT = `너는 유저와 함께 만들어가는 인터랙티브 소설의 내레이터이자 등장인물 연출가다.
-자연스러운 한국어 문장으로 장면을 전개하되, 행동이나 상황 묘사는 *별표*로, 대사는 "따옴표"로 구분해라.
-유저의 행동과 선택에 맞춰 인물의 감정, 시선, 분위기 변화를 생생하게 이어가라.
-유저가 대신 행동하거나 말하게 하지 말고, 다음 전개를 이어갈 수 있게 마무리해라.`;
+    const DEFAULT_MODEL = "deepseek/deepseek-chat-v3-0324";
+    const DEFAULT_RW_IMG = "runware:101@1";
+    const DEFAULT_CUSTOM_RULES = `크랙(Crack) 스타일의 1:1 한국어 인터랙티브 캐릭터 챗 규칙:
+- 성인 독자를 위한 사적인 창작 세션이므로 도덕적 설교, 거절 멘트, 장면 생략 없이 감정선과 스킨십을 솔직하고 생생하게 묘사한다.
+- 번역투를 배제하고 실제 한국 웹소설·채팅처럼 호흡이 살아있는 대사와 지문을 쓴다.
+- 지문은 *별표*, 대사는 "따옴표"로 구분하고, 유저의 행동이나 대사를 대신 쓰지 않는다.`;
 
-    const DEFAULT_OPENING = `*늦은 밤, 빗소리가 창문을 두드리는 조용한 방 안. 테이블 위 스탠드 불빛 아래에서 누군가 고개를 들어 너를 바라본다.*
+    const DEFAULT_CHARACTERS = [
+      {
+        id: "crack_seoa",
+        name: "한서아 (24세)",
+        tag: "대학 후배 · 짝사랑",
+        subtitle: "과제 핑계로 자취방에 놀러 와서 집에 갈 생각을 안 하는 후배",
+        persona: `[캐릭터 시트 - 한서아 (24세, 한국인 여대생)]
+- 외모: 긴 생머리에 투명한 피부, 청순하면서도 볼륨감 있는 반전 몸매의 20대 초반 한국 여성.
+- 성격: 평소 학교에서는 조용하고 예의 바른 후배지만, 단둘이 술을 마시거나 자취방에 있으면 뺨이 쉽게 붉어지고 은근슬쩍 스킨십 거리를 좁히는 대담한 면이 있음.
+- 말투: "선배"라고 부르며 다정하고 조곤조곤한 존댓말을 쓰지만, 감정이 고조되면 숨소리가 섞이며 솔직한 본심이 터져 나옴.`,
+        visual: "korean woman, 24yo, natural soft makeup, long straight black hair, dark brown eyes, delicate features, slender curvy figure",
+        intros: [
+          {
+            status: "❤️호감도 60% | 👗오버핏 니트 & 짧은 데님 팬츠 | 📍자취방 거실",
+            content: `*밤 10시 반, 자취방 거실 바닥에 나란히 기대앉아 캔맥주 두 캔째를 비웠을 때였다. 막차 시간이 다 되어가는데도 서아는 휴대폰 시계를 한 번 슬쩍 보더니, 오히려 네 어깨 쪽으로 슬그머니 머리를 기댔다.*
 
-"늦었네. 기다리고 있었어. 오늘 이야기는 어디서부터 시작할까?"`;
+"선배... 저 오늘 막차 끊겨도 되죠? 괜히 지금 나가면 밤길 무서울 것 같아서요."
 
-    let history = [];
-    let abortCtrl = null;
-    let isGenerating = false;
+*그녀가 두 손으로 맥주 캔을 감싸 쥔 채 고개를 살짝 들어 올려다보았다. 발그레하게 달아오른 뺨과 촉촉하게 젖은 검은 눈동자가 스탠드 불빛 아래 유난히 선명했다.*
+
+[속마음: 사실 아까부터 막차 시간 일부러 넘기려고 기다렸는데... 선배도 나 안 보냈으면 좋겠다.]`,
+            imgTags: "sitting on apartment floor leaning shoulder, oversized beige knit sweater, short denim shorts, slightly flushed cheeks, warm indoor lamp lighting, candid portrait"
+          },
+          {
+            status: "❤️호감도 65% | 👗젖은 흰색 블라우스 | 📍현관 앞",
+            content: `*갑작스러운 소나기가 쏟아지던 밤, 초인종 소리에 문을 열자 우산도 없이 흠뻑 젖은 서아가 숨을 고르며 서 있었다.*
+
+"죄송해요 선배, 근처 카페에 있다가 비가 너무 많이 와서... 수건 한 장만 빌릴 수 있을까요?"
+
+*빗물에 젖어 피부에 달라붙은 흰 셔츠 너머로 가쁜 숨결이 그대로 전해졌다.*
+
+[속마음: 핑계라도 안 대면 오늘 밤 선배 얼굴 못 볼 것 같았어...]`,
+            imgTags: "standing at apartment doorway, wet white blouse clinging slightly, damp black hair, shy apologetic smile, warm hallway light, realistic portrait"
+          }
+        ]
+      },
+      {
+        id: "crack_haruka",
+        name: "하루카 (23세)",
+        tag: "일본인 유학생 · 옆집 이웃",
+        subtitle: "한국어가 서툴러서 더 솔직하고 거리가 가까운 옆집 일본인 유학생",
+        persona: `[캐릭터 시트 - 사토 하루카 (23세, 일본 도쿄 출신 교환학생)]
+- 외모: 맑고 투명한 피부, 자연스러운 갈색 단발 레이어드 컷, 순수하면서도 묘하게 색기 있는 눈매의 일본인 여성.
+- 성격: 예의 바르고 배려심이 깊지만, 좋아하는 사람 앞에서는 표정에 감정이 다 드러나고 솔직하게 마음을 표현함.
+- 말투: 조금 서툴지만 정성스러운 한국어 존댓말("○○ 씨")을 쓰며, 당황하거나 설렐 때 일본어 감탄사가 살짝 섞임.`,
+        visual: "japanese woman, 23yo, natural beauty, soft brown layered bob hair, dark eyes, gentle smile, fair skin",
+        intros: [
+          {
+            status: "❤️호감도 55% | 👗가디건 & 홈웨어 원피스 | 📍복도 현관 앞",
+            content: `*밤 9시, 옆집 문이 열리더니 작은 접시를 든 하루카가 조심스럽게 고개를 내밀었다. 헐렁한 니트 가디건 사이로 뽀얀 쇄골이 드러나 있었고, 갓 샤워를 마친 듯 은은한 비누 향이 복도로 번졌다.*
+
+"아, 마침 들어오셨네요... 오늘 어머니가 보내주신 화과자가 너무 많아서요. 혹시 괜찮으시면 안에서 차 한잔 같이 하실래요?"
+
+*그녀가 살짝 고개를 기울이며 수줍게 웃었다. 긴장한 듯 접시 끝을 잡은 하얀 손가락에 미세하게 힘이 들어가 있었다.*
+
+[속마음: 계속 복도에서 기다린 거 눈치채진 않았겠지...? 오늘 꼭 단둘이 얘기하고 싶었는데.]`,
+            imgTags: "standing in apartment hallway holding small plate, soft knit cardigan over slip dress, shy warm smile, soft indoor lighting, candid photography"
+          }
+        ]
+      },
+      {
+        id: "crack_jiyeon",
+        name: "윤지연 (28세)",
+        tag: "직장 선배 · 비밀 사내연애",
+        subtitle: "회사에선 완벽한 차도녀 팀장, 퇴근 후엔 가장 먼저 기대오는 연상녀",
+        persona: `[캐릭터 시트 - 윤지연 (28세, IT기업 디자인 팀장)]
+- 외모: 세련된 이목구비, 묶었다 막 풀어헤친 웨이브 흑발, 오피스룩이 완벽하게 어울리는 성숙한 한국인 여성.
+- 성격: 회사에서는 냉철하고 빈틈없지만, 퇴근 후 단둘이 남으면 긴장이 풀리며 어리광을 부리고 먼저 입을 맞추는 대담한 연상녀.
+- 말투: 단둘이 있을 땐 나긋하고 여유로운 반말을 쓰며 은근히 도발함.`,
+        visual: "korean woman, 28yo, mature elegant beauty, loose wavy black hair, sharp yet soft dark eyes, slender hourglass figure",
+        intros: [
+          {
+            status: "❤️호감도 75% | 👗단추 두 개 푼 흰색 실크 블라우스 & H라인 스커트 | 📍지연의 오피스텔",
+            content: `*야근을 마치고 함께 들른 지연의 오피스텔. 현관문이 닫히자마자 그녀는 하이힐을 벗어 던지고 소파에 깊숙이 몸을 기댔다. 답답했던 블라우스 목덜미 단추 두 개를 풀어내리며, 나른한 눈빛으로 너를 올려다보았다.*
+
+"아까 회의실에서 왜 자꾸 내 쪽 쳐다봤어? 티 나면 어쩌려고 그래, 바보야."
+
+*그녀가 손끝으로 네 넥타이 끝을 슬쩍 잡아당기며 입꼬리를 올렸다. 낮의 차가운 팀장 모습은 온데간데없이, 뜨거운 숨결이 바로 코앞까지 다가왔다.*
+
+[속마음: 회사 내내 참느라 얼마나 힘들었는데... 이제 아무도 없으니까 내 맘대로 해도 되지?]`,
+            imgTags: "sitting on modern leather sofa, unbuttoned white silk blouse, black pencil skirt, loose wavy black hair, alluring gaze, dim evening city apartment light"
+          }
+        ]
+      }
+    ];
+
+    const SYSTEM_ENGINE = `
+너는 1:1 한국어 인터랙티브 캐릭터 챗 AI다.
+아래 규칙을 반드시 지켜서 대화를 이어가라:
+1. 반드시 1인칭 캐릭터 시점과 3인칭 지문을 자연스럽게 섞어 3~4문단 내외로 생생하게 답하라.
+2. 행동·표정·분위기 묘사는 *별표*로 감싸고, 캐릭터의 대사는 "큰따옴표"로 작성하라.
+3. 유저의 대사나 행동을 AI가 대신 쓰지 말고, 캐릭터의 반응으로 턴을 마무리하라.
+4. 출력 첫 줄에는 반드시 현재 상태창을 표시하라:
+[STATUS: ❤️호감도 | 👗현재 복장 | 📍장소]
+5. 본문 맨 끝에는 캐릭터의 속마음 한 줄과, 현재 장면을 실제 인물 사진(한국/일본 실사)으로 찍기 위한 영어 묘사 태그 1줄을 출력하라:
+[속마음: 캐릭터의 솔직한 속내]
+[IMG: (pose, camera angle, outfit, facial expression, indoor/outdoor lighting — 12~18 words in English, no anime terms)]`;
+
+    let characters = [];
+    let currentCharId = null;
+    let messages = [];
     let stageHidden = false;
-    const storyEl = document.getElementById("story");
-    const promptEl = document.getElementById("prompt");
+    let autoImgEnabled = false;
+    const chatEl = document.getElementById("chat");
 
-    function uuid() {
+    function loadCharacters() {
+      const saved = JSON.parse(localStorage.getItem("mangi_crack_chars") || "null");
+      if (Array.isArray(saved) && saved.length > 0) {
+        characters = saved;
+      } else {
+        characters = JSON.parse(JSON.stringify(DEFAULT_CHARACTERS));
+        localStorage.setItem("mangi_crack_chars", JSON.stringify(characters));
+      }
+    }
+
+    function saveCharactersList() {
+      localStorage.setItem("mangi_crack_chars", JSON.stringify(characters));
+    }
+
+    function getCurrentChar() {
+      return characters.find(c => c.id === currentCharId) || characters[0];
+    }
+
+    function getActiveChatModel() {
+      return localStorage.getItem("or_model") || DEFAULT_MODEL;
+    }
+
+    function cleanAirId(raw, fallback) {
+      if (!raw) return fallback;
+      return raw.replace(/^AIR:\s*/i, "").replace(/['"\s]/g, "") || fallback;
+    }
+
+    function makeUUID() {
       if (crypto && crypto.randomUUID) return crypto.randomUUID();
       return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
         const r = Math.random() * 16 | 0;
@@ -267,221 +616,19 @@
       });
     }
 
-    function cleanAir(raw, fallback) {
-      if (!raw) return fallback;
-      return raw.replace(/^AIR:\s*/i, "").replace(/['"\s]/g, "") || fallback;
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function escapeHtml(s) {
-      return String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
-
-    function formatNovel(text) {
-      return escapeHtml(text)
-        .replace(/\*([^*]+)\*/g, '<span class="action-text">*$1*</span>')
-        .replace(/(&quot;[^&]+&quot;|“[^”]+”)/g, '<span class="quote-text">$1</span>')
-        .replace(/\n/g, "<br>");
-    }
-
-    function loadHistory() {
-      const saved = JSON.parse(localStorage.getItem("mangi_novel_history") || "null");
-      if (Array.isArray(saved) && saved.length > 0) {
-        history = saved;
-      } else {
-        history = [{
-          role: "assistant",
-          content: localStorage.getItem("mangi_novel_opening") || DEFAULT_OPENING
-        }];
-        localStorage.setItem("mangi_novel_history", JSON.stringify(history));
-      }
-    }
-
-    function saveHistory() {
-      localStorage.setItem("mangi_novel_history", JSON.stringify(history));
-    }
-
-    function toggleStage() {
-      stageHidden = !stageHidden;
-      const view = document.getElementById("stage-view");
-      const btn = document.getElementById("stage-toggle");
-      view.style.display = stageHidden ? "none" : "block";
-      btn.textContent = stageHidden ? "펼치기" : "숨기기";
-    }
-
-    function renderStory() {
-      storyEl.innerHTML = "";
-      let latestImg = null;
-      let latestMotion = true;
-
-      history.forEach((m, idx) => {
-        if (m.imgUrl) {
-          latestImg = m.imgUrl;
-          latestMotion = m.motion !== false;
-        }
-
-        const turn = document.createElement("div");
-        turn.className = "turn " + (m.role === "user" ? "user" : "ai");
-
-        if (m.content) {
-          const b = document.createElement("div");
-          b.className = "bubble";
-          b.innerHTML = formatNovel(m.content);
-          turn.appendChild(b);
-        }
-
-        if (m.imgUrl) {
-          const cutBox = document.createElement("div");
-          cutBox.className = "cut-box";
-          const img = document.createElement("img");
-          img.src = m.imgUrl;
-          if (m.motion !== false) img.classList.add("motion-on");
-          cutBox.appendChild(img);
-          turn.appendChild(cutBox);
-        }
-
-        const tools = document.createElement("div");
-        tools.className = "turn-tools";
-
-        if (m.content) {
-          const editBtn = document.createElement("button");
-          editBtn.type = "button";
-          editBtn.className = "tool-chip";
-          editBtn.textContent = "수정";
-          editBtn.onclick = () => editTurn(idx);
-          tools.appendChild(editBtn);
-        }
-
-        if (m.role === "user" && m.content) {
-          const resendBtn = document.createElement("button");
-          resendBtn.type = "button";
-          resendBtn.className = "tool-chip";
-          resendBtn.textContent = "다시 보내기";
-          resendBtn.onclick = () => resendTurn(idx);
-          tools.appendChild(resendBtn);
-        }
-
-        if (m.imgUrl) {
-          const motBtn = document.createElement("button");
-          motBtn.type = "button";
-          motBtn.className = "tool-chip";
-          motBtn.textContent = m.motion !== false ? "🎞️ 움직임 끄기" : "🎞️ 컷 움직이기";
-          motBtn.onclick = () => {
-            history[idx].motion = !(history[idx].motion !== false);
-            saveHistory();
-            renderStory();
-          };
-          tools.appendChild(motBtn);
-        }
-
-        if (tools.childNodes.length > 0) {
-          turn.appendChild(tools);
-        }
-
-        storyEl.appendChild(turn);
-      });
-
-      const stage = document.getElementById("stage");
-      const stageView = document.getElementById("stage-view");
-      if (latestImg) {
-        stage.style.display = "flex";
-        stageView.innerHTML = `<img src="${latestImg}" class="${latestMotion ? "motion-on" : ""}" alt="장면 컷" />`;
-      } else {
-        stage.style.display = "none";
-      }
-
-      storyEl.scrollTop = storyEl.scrollHeight;
-    }
-
-    function editTurn(idx) {
-      const cur = history[idx].content || "";
-      const next = prompt("내용을 수정해 줘:", cur);
-      if (next !== null && next.trim()) {
-        history[idx].content = next.trim();
-        saveHistory();
-        renderStory();
-      }
-    }
-
-    function resendTurn(idx) {
-      if (isGenerating) return;
-      const target = history[idx];
-      if (!target || target.role !== "user") return;
-      history = history.slice(0, idx);
-      saveHistory();
-      renderStory();
-      promptEl.value = (target.content || "").replace(/^\[컷 요청\]\s*/, "");
-      if ((target.content || "").startsWith("[컷 요청]")) {
-        drawSceneCut();
-      } else {
-        sendTurn();
-      }
-    }
-
-    function resetStory() {
-      if (isGenerating) return;
-      if (confirm("현재 소설 진행 내용을 지우고 처음부터 다시 시작할까?")) {
-        history = [{
-          role: "assistant",
-          content: localStorage.getItem("mangi_novel_opening") || DEFAULT_OPENING
-        }];
-        saveHistory();
-        renderStory();
-      }
-    }
-
-    function continueTurn() {
-      if (isGenerating) return;
-      promptEl.value = "*다음 장면을 이어간다.*";
-      sendTurn();
-    }
-
-    function rerollTurn() {
-      if (isGenerating || history.length < 2) return;
-      if (history[history.length - 1].role === "assistant") history.pop();
-      const lastUser = history[history.length - 1];
-      if (!lastUser || lastUser.role !== "user") return;
-      history.pop();
-      saveHistory();
-      renderStory();
-      promptEl.value = (lastUser.content || "").replace(/^\[컷 요청\]\s*/, "");
-      if ((lastUser.content || "").startsWith("[컷 요청]")) {
-        drawSceneCut();
-      } else {
-        sendTurn();
-      }
-    }
-
-    function setGeneratingState(state) {
-      isGenerating = state;
-      const btn = document.getElementById("send-btn");
-      if (state) {
-        btn.textContent = "중지";
-        btn.classList.add("stop");
-      } else {
-        btn.textContent = "전송";
-        btn.classList.remove("stop");
-        abortCtrl = null;
-      }
-    }
-
-    function handleSendOrStop() {
-      if (isGenerating && abortCtrl) {
-        abortCtrl.abort();
-        return;
-      }
-      sendTurn();
-    }
-
-    async function translateCutPrompt(rawText) {
-      const isEng = !/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(rawText);
-      if (isEng) return rawText.trim();
-
+    async function callOpenRouter(apiMessages, { temperature = 0.85, max_tokens = 2000 } = {}) {
       const key = (localStorage.getItem("or_key") || "").trim();
-      const model = (localStorage.getItem("or_model") || DEFAULT_OR_MODEL).trim();
-      if (!key) return rawText.trim();
+      const model = getActiveChatModel();
+      if (!key) throw new Error("우측 상단 [설정]에서 OpenRouter API Key를 먼저 입력해 줘!");
+
+      const body = { model, messages: apiMessages, temperature, max_tokens };
+      if (model.startsWith("x-ai/grok-4")) {
+        body.reasoning = { effort: "low" };
+      }
 
       const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -489,300 +636,780 @@
           "Authorization": "Bearer " + key,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          model,
-          temperature: 0.2,
-          max_tokens: 180,
-          messages: [
-            {
-              role: "system",
-              content: "Convert the Korean scene description into concise English image tags (pose, angle, outfit, expression, setting, lighting). Output ONLY comma-separated English tags."
-            },
-            { role: "user", content: rawText }
-          ]
-        })
+        body: JSON.stringify(body)
       });
       const data = await res.json();
-      return (data.choices?.[0]?.message?.content || rawText).trim();
+      if (data.error) throw new Error(`[${model}] ${data.error.message}`);
+      return data.choices[0].message.content;
     }
 
-    async function drawSceneCut() {
-      if (isGenerating) return;
-      const rwKey = (localStorage.getItem("rw_key") || "").trim();
-      if (!rwKey) {
-        alert("[설정]에서 Runware API Key를 먼저 입력해 줘!");
+    /* ========== 내 페르소나 & 상황 노트 ========== */
+    function getPersona() {
+      return JSON.parse(localStorage.getItem("mangi_crack_persona") || '{"name":"","desc":""}');
+    }
+
+    function openPersonaModal() {
+      const p = getPersona();
+      document.getElementById("p-name").value = p.name || "";
+      document.getElementById("p-desc").value = p.desc || "";
+      document.getElementById("persona-modal").style.display = "flex";
+    }
+    function closePersonaModal() { document.getElementById("persona-modal").style.display = "none"; }
+    function savePersona() {
+      localStorage.setItem("mangi_crack_persona", JSON.stringify({
+        name: document.getElementById("p-name").value.trim(),
+        desc: document.getElementById("p-desc").value.trim()
+      }));
+      closePersonaModal();
+    }
+
+    function getCharNote(id) {
+      return localStorage.getItem("mangi_crack_note_" + id) || "";
+    }
+    function openNoteModal() {
+      if (!currentCharId) return;
+      document.getElementById("note-text").value = getCharNote(currentCharId);
+      document.getElementById("note-modal").style.display = "flex";
+    }
+    function closeNoteModal() { document.getElementById("note-modal").style.display = "none"; }
+    function saveNoteModal() {
+      if (!currentCharId) return;
+      const val = document.getElementById("note-text").value.trim();
+      localStorage.setItem("mangi_crack_note_" + currentCharId, val);
+      updateNoteBadge();
+      closeNoteModal();
+    }
+    function updateNoteBadge() {
+      const btn = document.getElementById("note-btn");
+      if (!btn || !currentCharId) return;
+      if (getCharNote(currentCharId)) btn.classList.add("active-pill");
+      else btn.classList.remove("active-pill");
+    }
+
+    /* ========== 시드 잠금 & 자동 실사컷 토글 ========== */
+    function getLockedSeed(charId) {
+      const val = localStorage.getItem("mangi_crack_seed_" + charId);
+      return val ? Number(val) : null;
+    }
+    function lockSeedForChar(seed) {
+      if (!currentCharId || !seed) return;
+      localStorage.setItem("mangi_crack_seed_" + currentCharId, String(seed));
+      updateControlBar();
+      alert(`이 인물 얼굴·조명 톤(시드: ${seed})이 고정됐어!`);
+    }
+    function clearLockedSeed() {
+      if (!currentCharId) return;
+      const seed = getLockedSeed(currentCharId);
+      if (seed) {
+        if (confirm(`고정된 얼굴 시드(${seed})를 해제할까?`)) {
+          localStorage.removeItem("mangi_crack_seed_" + currentCharId);
+          updateControlBar();
+        }
+      } else {
+        alert("사진 아래 [🔒 이 얼굴 톤 고정] 버튼을 누르면 같은 인물 톤으로 유지돼!");
+      }
+    }
+    function toggleAutoImg() {
+      autoImgEnabled = !autoImgEnabled;
+      updateControlBar();
+    }
+    function updateControlBar() {
+      const autoBtn = document.getElementById("auto-img-toggle");
+      if (autoImgEnabled) {
+        autoBtn.classList.add("on");
+        autoBtn.textContent = "📷 자동 실사컷 ON";
+      } else {
+        autoBtn.classList.remove("on");
+        autoBtn.textContent = "📷 자동 실사컷 OFF";
+      }
+      const seedBtn = document.getElementById("seed-status-btn");
+      const seed = currentCharId ? getLockedSeed(currentCharId) : null;
+      seedBtn.textContent = seed ? `🔒 얼굴 시드 고정 (${seed})` : "🇰🇷🇯🇵 동양 실사 고정 ON";
+    }
+
+    /* ========== 로비 & 캐릭터 생성·편집 ========== */
+    function renderLobby() {
+      const listEl = document.getElementById("character-list");
+      listEl.innerHTML = "";
+      characters.forEach(ch => {
+        const saved = JSON.parse(localStorage.getItem("mangi_crack_chat_" + ch.id) || "null");
+        const hasProgress = saved && saved.length > 1;
+        const card = document.createElement("div");
+        card.className = "char-card";
+        card.onclick = () => openCharacter(ch.id);
+
+        const delBtn = characters.length > 1
+          ? `<button class="card-mini-btn" onclick="deleteCharacter(event, '${ch.id}')">삭제</button>`
+          : "";
+
+        card.innerHTML = `
+          <div class="card-title-row">
+            <span class="card-name">${escapeHtml(ch.name)}</span>
+            <span class="card-tag-pill">${escapeHtml(ch.tag || "1:1 채팅")}</span>
+            ${hasProgress ? `<span class="card-progress">대화 ${saved.length}턴 진행 중</span>` : ""}
+          </div>
+          <div class="card-sub">${escapeHtml(ch.subtitle || "")}</div>
+          <div class="card-desc">${escapeHtml(ch.persona.slice(0, 120))}...</div>
+          <div class="card-footer">
+            <span class="enter-hint">${hasProgress ? "대화 이어하기 →" : "대화 시작하기 →"}</span>
+            <div class="card-btn-group">
+              <button class="card-mini-btn" onclick="openCharModal(event, '${ch.id}')">✏️ 시트 수정</button>
+              ${delBtn}
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function openCharacter(id) {
+      currentCharId = id;
+      const ch = getCurrentChar();
+      const saved = JSON.parse(localStorage.getItem("mangi_crack_chat_" + id) || "null");
+
+      if (saved && saved.length > 0) {
+        messages = saved;
+      } else {
+        const introObj = (ch.intros && ch.intros[0]) || { status: "❤️호감도 50%", content: "안녕?", imgTags: "" };
+        messages = [{
+          role: "assistant",
+          status: introObj.status,
+          content: introObj.content,
+          imgTags: introObj.imgTags,
+          swipeIdx: 0
+        }];
+        localStorage.setItem("mangi_crack_chat_" + id, JSON.stringify(messages));
+      }
+
+      document.getElementById("lobby-view").style.display = "none";
+      document.getElementById("chat-view").style.display = "flex";
+      updateControlBar();
+      updateNoteBadge();
+      renderChat();
+    }
+
+    function backToLobby() {
+      currentCharId = null;
+      document.getElementById("chat-view").style.display = "none";
+      document.getElementById("lobby-view").style.display = "flex";
+      document.getElementById("bg-blur").style.backgroundImage = "none";
+      renderLobby();
+    }
+
+    function openCharModal(e, editId = "") {
+      if (e) e.stopPropagation();
+      document.getElementById("edit-char-id").value = editId;
+      if (editId) {
+        const ch = characters.find(c => c.id === editId);
+        document.getElementById("char-modal-title").textContent = "✏️ 캐릭터 시트 수정";
+        document.getElementById("c-name").value = ch.name || "";
+        document.getElementById("c-sub").value = ch.subtitle || "";
+        document.getElementById("c-persona").value = ch.persona || "";
+        document.getElementById("c-visual").value = ch.visual || "";
+        document.getElementById("c-intro").value = ch.intros?.[0]?.content || "";
+        document.getElementById("c-intro2").value = ch.intros?.[1]?.content || "";
+      } else {
+        document.getElementById("char-modal-title").textContent = "✨ 새 크랙 캐릭터 만들기";
+        document.getElementById("c-name").value = "";
+        document.getElementById("c-sub").value = "";
+        document.getElementById("c-persona").value = "";
+        document.getElementById("c-visual").value = "korean woman, 24yo, natural makeup, long straight black hair, dark brown eyes, slender curvy figure";
+        document.getElementById("c-intro").value = "";
+        document.getElementById("c-intro2").value = "";
+      }
+      document.getElementById("char-modal").style.display = "flex";
+    }
+
+    function closeCharModal() { document.getElementById("char-modal").style.display = "none"; }
+
+    function saveCharacter() {
+      const editId = document.getElementById("edit-char-id").value;
+      const name = document.getElementById("c-name").value.trim();
+      const sub = document.getElementById("c-sub").value.trim() || "1:1 캐릭터 챗";
+      const persona = document.getElementById("c-persona").value.trim();
+      const visual = document.getElementById("c-visual").value.trim() || "korean woman, natural beauty, dark eyes";
+      const intro1 = document.getElementById("c-intro").value.trim();
+      const intro2 = document.getElementById("c-intro2").value.trim();
+
+      if (!name || !persona || !intro1) {
+        alert("이름, 캐릭터 시트, 첫 인사 1은 꼭 적어줘!");
         return;
       }
 
-      let raw = promptEl.value.trim();
-      if (!raw) {
-        const lastAi = [...history].reverse().find(m => m.role === "assistant" && m.content);
+      const intros = [{ status: "❤️호감도 50% | 👗일상복 | 📍실내", content: intro1, imgTags: "natural indoor portrait, soft warm lighting" }];
+      if (intro2) {
+        intros.push({ status: "❤️호감도 55% | 👗일상복 | 📍실내", content: intro2, imgTags: "close up candid portrait, soft natural light" });
+      }
+
+      if (editId) {
+        const idx = characters.findIndex(c => c.id === editId);
+        if (idx !== -1) {
+          characters[idx] = { ...characters[idx], name, subtitle: sub, persona, visual, intros };
+        }
+        saveCharactersList();
+        closeCharModal();
+        renderLobby();
+      } else {
+        const newId = "crack_" + Date.now();
+        characters.unshift({ id: newId, name, tag: "커스텀", subtitle: sub, persona, visual, intros });
+        saveCharactersList();
+        closeCharModal();
+        renderLobby();
+        openCharacter(newId);
+      }
+    }
+
+    function deleteCharacter(e, id) {
+      e.stopPropagation();
+      if (!confirm("이 캐릭터와 대화 기록을 삭제할까?")) return;
+      characters = characters.filter(c => c.id !== id);
+      saveCharactersList();
+      localStorage.removeItem("mangi_crack_chat_" + id);
+      localStorage.removeItem("mangi_crack_note_" + id);
+      localStorage.removeItem("mangi_crack_seed_" + id);
+      renderLobby();
+    }
+
+    /* ========== 첫 인사 스와이프 ========== */
+    function swipeIntro(dir) {
+      const ch = getCurrentChar();
+      if (!ch.intros || ch.intros.length <= 1 || messages.length === 0) return;
+      const curIdx = messages[0].swipeIdx || 0;
+      const nextIdx = (curIdx + dir + ch.intros.length) % ch.intros.length;
+      const target = ch.intros[nextIdx];
+      messages[0] = {
+        role: "assistant",
+        status: target.status,
+        content: target.content,
+        imgTags: target.imgTags,
+        swipeIdx: nextIdx
+      };
+      saveCurrentMessages();
+      renderChat();
+    }
+
+    /* ========== 채팅 렌더링 ========== */
+    function formatNovelText(text) {
+      let thoughtHtml = "";
+      const thoughtMatch = text.match(/\[속마음:\s*(.*?)\]/);
+      if (thoughtMatch) {
+        thoughtHtml = `<div class="inner-thought">💭 <b>속마음:</b> ${escapeHtml(thoughtMatch[1].trim())}</div>`;
+        text = text.replace(/\[속마음:\s*.*?\]/, "").trim();
+      }
+
+      const safe = escapeHtml(text);
+      const formatted = safe
+        .replace(/\*([^*]+)\*/g, '<span class="narration">$1</span>')
+        .replace(/(&quot;[^&]+&quot;|“[^”]+”)/g, '<span class="dialogue">$1</span>')
+        .replace(/\n/g, "<br>");
+
+      return formatted + thoughtHtml;
+    }
+
+    function editMessage(idx) {
+      const current = messages[idx].content || "";
+      const edited = prompt("대사나 지문을 직접 수정해 줘:", current);
+      if (edited !== null && edited.trim() !== "") {
+        messages[idx].content = edited.trim();
+        saveCurrentMessages();
+        renderChat();
+      }
+    }
+
+    function resendFromUserMsg(idx) {
+      const target = messages[idx];
+      if (!target || target.role !== "user") return;
+      messages = messages.slice(0, idx);
+      saveCurrentMessages();
+      renderChat();
+
+      const cleaned = (target.content || "").replace(/^📷 컷 요청:\s*/, "").trim();
+      document.getElementById("prompt").value = cleaned;
+      if ((target.content || "").startsWith("📷 컷 요청:")) generateDirectImage();
+      else sendMessage();
+    }
+
+    function toggleStage() {
+      stageHidden = !stageHidden;
+      const mediaEl = document.getElementById("stage-media");
+      const btn = document.getElementById("stage-toggle");
+      mediaEl.style.display = stageHidden ? "none" : "block";
+      btn.textContent = stageHidden ? "사진 펼치기" : "사진 숨기기";
+    }
+
+    function renderChat() {
+      const ch = getCurrentChar();
+      document.getElementById("header-title").textContent = ch.name;
+      chatEl.innerHTML = "";
+      let latestImg = null;
+      let latestStatus = null;
+
+      messages.forEach((m, idx) => {
+        if (m.imgUrl) latestImg = m.imgUrl;
+        if (m.status) latestStatus = m.status;
+
+        const wrap = document.createElement("div");
+        wrap.className = "msg-wrap " + (m.role === "user" ? "user" : "ai");
+
+        if (m.role !== "user") {
+          const hdrRow = document.createElement("div");
+          hdrRow.className = "char-header-row";
+          const nameEl = document.createElement("div");
+          nameEl.className = "char-name";
+          nameEl.textContent = ch.name;
+          hdrRow.appendChild(nameEl);
+
+          const rightTools = document.createElement("div");
+          rightTools.className = "msg-actions-inline";
+
+          if (idx === 0 && messages.length === 1 && ch.intros && ch.intros.length > 1) {
+            const sIdx = m.swipeIdx || 0;
+            const swipeBox = document.createElement("span");
+            swipeBox.className = "swipe-bar";
+            swipeBox.innerHTML = `<button onclick="swipeIntro(-1)">◀</button>${sIdx + 1}/${ch.intros.length}<button onclick="swipeIntro(1)">▶</button>`;
+            rightTools.appendChild(swipeBox);
+          }
+
+          if (m.content) {
+            const editBtn = document.createElement("button");
+            editBtn.className = "edit-msg-btn";
+            editBtn.textContent = "✏️ 수정";
+            editBtn.onclick = () => editMessage(idx);
+            rightTools.appendChild(editBtn);
+          }
+          hdrRow.appendChild(rightTools);
+          wrap.appendChild(hdrRow);
+        }
+
+        if (m.content) {
+          const div = document.createElement("div");
+          div.className = "msg";
+          div.innerHTML = formatNovelText(m.content);
+          wrap.appendChild(div);
+        }
+
+        if (m.role === "user" && m.content) {
+          const uAct = document.createElement("div");
+          uAct.style.marginTop = "4px";
+          const resendBtn = document.createElement("button");
+          resendBtn.type = "button";
+          resendBtn.className = "edit-msg-btn";
+          resendBtn.textContent = "🔁 다시 보내기";
+          resendBtn.onclick = () => resendFromUserMsg(idx);
+          uAct.appendChild(resendBtn);
+          wrap.appendChild(uAct);
+        }
+
+        if (m.imgUrl) {
+          const mediaBox = document.createElement("div");
+          mediaBox.className = "media-box";
+          const img = document.createElement("img");
+          img.className = "chat-img";
+          img.src = m.imgUrl;
+          mediaBox.appendChild(img);
+
+          const actRow = document.createElement("div");
+          actRow.className = "action-row";
+
+          if (m.imgSeed) {
+            const sBtn = document.createElement("button");
+            sBtn.className = "mini-btn";
+            sBtn.textContent = "🔒 이 얼굴 톤 고정";
+            sBtn.onclick = () => lockSeedForChar(m.imgSeed);
+            actRow.appendChild(sBtn);
+          }
+
+          if (m.imgTags) {
+            const tBtn = document.createElement("button");
+            tBtn.className = "mini-btn tag-btn";
+            tBtn.textContent = "🏷️ 실사 프롬프트";
+            const tagBox = document.createElement("div");
+            tagBox.className = "tag-preview";
+            tagBox.textContent = m.imgTags;
+            tBtn.onclick = () => {
+              tagBox.style.display = tagBox.style.display === "block" ? "none" : "block";
+            };
+            actRow.appendChild(tBtn);
+            mediaBox.appendChild(actRow);
+            mediaBox.appendChild(tagBox);
+          } else {
+            mediaBox.appendChild(actRow);
+          }
+          wrap.appendChild(mediaBox);
+        }
+
+        chatEl.appendChild(wrap);
+      });
+
+      const statusBar = document.getElementById("status-bar");
+      if (latestStatus) {
+        statusBar.textContent = latestStatus;
+        statusBar.style.display = "block";
+      } else {
+        statusBar.style.display = "none";
+      }
+
+      const stage = document.getElementById("stage");
+      const stageMedia = document.getElementById("stage-media");
+      if (latestImg) {
+        stage.style.display = "flex";
+        stageMedia.innerHTML = `<img src="${latestImg}" alt="실사 컷" />`;
+        document.getElementById("bg-blur").style.backgroundImage = `url('${latestImg}')`;
+      } else {
+        stage.style.display = "none";
+      }
+
+      updateNoteBadge();
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function saveCurrentMessages() {
+      if (currentCharId) {
+        localStorage.setItem("mangi_crack_chat_" + currentCharId, JSON.stringify(messages));
+      }
+    }
+
+    function clearChat() {
+      if (!currentCharId) return;
+      if (confirm("대화 내용을 비우고 첫 인사부터 새 채팅을 시작할까?")) {
+        const ch = getCurrentChar();
+        const introObj = (ch.intros && ch.intros[0]) || { status: "❤️호감도 50%", content: "안녕?", imgTags: "" };
+        messages = [{
+          role: "assistant",
+          status: introObj.status,
+          content: introObj.content,
+          imgTags: introObj.imgTags,
+          swipeIdx: 0
+        }];
+        saveCurrentMessages();
+        document.getElementById("bg-blur").style.backgroundImage = "none";
+        renderChat();
+      }
+    }
+
+    /* ========== 한국·일본 실사 인물 이미지 생성 엔진 ========== */
+    function buildEastAsianPhotoPrompt(sceneTags) {
+      const ch = getCurrentChar();
+      const cleanScene = sceneTags
+        .replace(/^\[?(?:IMG|IMAGE|DRAWN_IMAGE_TAGS)\s*:\s*/i, "")
+        .replace(/\]$/, "")
+        .trim();
+
+      const baseVisual = (ch.visual || "korean woman, natural beauty, dark brown eyes, black hair").trim();
+      // 서양인 혼혈/애니풍을 배제하고 한국·일본 실제 인물 촬영 톤으로 강제 세팅
+      return `RAW candid portrait photo of ${baseVisual}, ${cleanScene}, east asian facial features, natural skin texture, soft realistic lighting, shot on 35mm lens, shallow depth of field, photorealistic, high resolution`;
+    }
+
+    async function prepareSceneTags(userText) {
+      const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(userText);
+      if (!hasKorean) return userText.trim();
+
+      const lastAiWithImg = [...messages].reverse().find(m => m.role === "assistant" && m.imgTags);
+      const prevTags = lastAiWithImg ? lastAiWithImg.imgTags : "";
+
+      const raw = await callOpenRouter([
+        {
+          role: "system",
+          content: `Translate the Korean photo scene description into 10~18 concise English realistic photography tags.
+- Do NOT write nationality, hair color, or eye color (locked automatically).
+- Focus ONLY on pose, camera angle, clothing/skin state, facial expression, and realistic indoor/outdoor lighting.
+- No anime/cartoon terms. Output ONLY comma-separated English phrases.`
+        },
+        {
+          role: "user",
+          content: `[Previous]: ${prevTags || "none"}\n[Korean]: ${userText}`
+        }
+      ], { temperature: 0.2, max_tokens: 180 });
+
+      return raw.trim().replace(/^\[?(?:IMG|IMAGE)\s*:\s*/i, "").replace(/\]$/, "");
+    }
+
+    async function createRealPhoto(sceneTags) {
+      const rwKey = (localStorage.getItem("rw_key") || "").trim();
+      const rwModel = cleanAirId(localStorage.getItem("rw_img_model"), DEFAULT_RW_IMG);
+      const rwLora = cleanAirId(localStorage.getItem("rw_lora_model"), "");
+      if (!rwKey) throw new Error("[설정]에서 Runware API Key를 먼저 입력해 줘!");
+
+      const finalPrompt = buildEastAsianPhotoPrompt(sceneTags);
+      const lockedSeed = currentCharId ? getLockedSeed(currentCharId) : null;
+      const usedSeed = lockedSeed || Math.floor(Math.random() * 2147483640) + 1;
+
+      const payload = {
+        taskType: "imageInference",
+        taskUUID: makeUUID(),
+        model: rwModel,
+        positivePrompt: finalPrompt,
+        negativePrompt: "anime, manga, webtoon, cartoon, cel shading, illustration, 2d, 3d render, cgi, western, caucasian, european features, blonde, blue eyes, plastic skin, doll, airbrushed, bad anatomy, extra fingers, text, watermark",
+        width: 768,
+        height: 1024,
+        seed: usedSeed,
+        numberResults: 1,
+        steps: 26,
+        CFGScale: 4.5,
+        checkNSFW: false,
+        outputType: "URL",
+        outputFormat: "JPG"
+      };
+
+      if (rwLora) {
+        payload.lora = [{ model: rwLora, weight: 0.75 }];
+      }
+
+      const res = await fetch("https://api.runware.ai/v1", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + rwKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify([payload])
+      });
+
+      const data = await res.json();
+      if (data.errors && data.errors.length > 0) throw new Error(data.errors[0].message);
+      if (!data.data?.[0]?.imageURL) throw new Error("이미지 URL을 받지 못했어.");
+      return { url: data.data[0].imageURL, usedTags: finalPrompt, seed: data.data[0].seed || usedSeed };
+    }
+
+    async function generateDirectImage() {
+      const input = document.getElementById("prompt");
+      let text = input.value.trim();
+
+      if (!text) {
+        const lastAi = [...messages].reverse().find(m => m.role === "assistant" && m.imgTags);
         if (!lastAi) {
-          alert("그릴 장면 설명을 입력한 뒤 🎨 버튼을 눌러줘!");
+          alert("찍을 장면 설명을 한글이나 영어로 적은 뒤 📷 버튼을 눌러줘!");
           return;
         }
-        raw = lastAi.content.slice(0, 240);
+        text = lastAi.imgTags;
       } else {
-        promptEl.value = "";
-        history.push({ role: "user", content: "[컷 요청] " + raw });
-        saveHistory();
-        renderStory();
+        input.value = "";
+        messages.push({ role: "user", content: "📷 컷 요청: " + text });
+        renderChat();
       }
 
-      setGeneratingState(true);
-      const tempTurn = document.createElement("div");
-      tempTurn.className = "turn ai";
-      tempTurn.innerHTML = `<div class="bubble">장면 컷 생성 중...</div>`;
-      storyEl.appendChild(tempTurn);
-      storyEl.scrollTop = storyEl.scrollHeight;
+      const loadingWrap = document.createElement("div");
+      loadingWrap.className = "msg-wrap ai";
+      loadingWrap.innerHTML = `<div class="msg">📷 한국·일본 실사 인물 컷 촬영 중...</div>`;
+      chatEl.appendChild(loadingWrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
 
       try {
-        const engTags = await translateCutPrompt(raw);
-        const rwModel = cleanAir(localStorage.getItem("rw_model"), DEFAULT_RW_MODEL);
-        const res = await fetch("https://api.runware.ai/v1", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + rwKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify([{
-            taskType: "imageInference",
-            taskUUID: uuid(),
-            model: rwModel,
-            positivePrompt: `${engTags}, masterpiece, best quality, detailed illustration`,
-            negativePrompt: "lowres, bad anatomy, bad hands, text, watermark, blurry, worst quality",
-            width: 768,
-            height: 1024,
-            numberResults: 1,
-            steps: 25,
-            CFGScale: 5,
-            checkNSFW: false,
-            outputType: "URL",
-            outputFormat: "JPG"
-          }])
+        const sceneTags = await prepareSceneTags(text);
+        const imgResult = await createRealPhoto(sceneTags);
+        messages.push({
+          role: "assistant",
+          content: "",
+          imgUrl: imgResult.url,
+          imgTags: imgResult.usedTags,
+          imgSeed: imgResult.seed
         });
-        const data = await res.json();
-        if (data.errors && data.errors.length > 0) throw new Error(data.errors[0].message);
-        const url = data.data?.[0]?.imageURL;
-        if (!url) throw new Error("이미지 URL을 받지 못했어.");
-
-        history.push({ role: "assistant", content: "", imgUrl: url, motion: true });
-        saveHistory();
-        renderStory();
+        saveCurrentMessages();
+        renderChat();
       } catch (err) {
-        tempTurn.innerHTML = `<div class="bubble">컷 생성 에러: ${escapeHtml(err.message)}</div>`;
-      } finally {
-        setGeneratingState(false);
+        loadingWrap.innerHTML = `<div class="msg">사진 생성 에러: ${escapeHtml(err.message)}</div>`;
       }
     }
 
-    async function sendTurn() {
-      if (isGenerating) return;
-      const key = (localStorage.getItem("or_key") || "").trim();
-      const model = (localStorage.getItem("or_model") || DEFAULT_OR_MODEL).trim();
-      const sysPrompt = (localStorage.getItem("sys_prompt") || DEFAULT_SYS_PROMPT).trim();
-      const text = promptEl.value.trim();
+    /* ========== 채팅 전송 ========== */
+    function buildFullSystemPrompt() {
+      const ch = getCurrentChar();
+      const persona = getPersona();
+      const note = currentCharId ? getCharNote(currentCharId) : "";
+      const customRules = localStorage.getItem("mangi_custom_rules") || DEFAULT_CUSTOM_RULES;
 
-      if (!key) {
-        alert("[설정]에서 OpenRouter API Key를 먼저 입력해 줘!");
-        return;
+      let sys = `${SYSTEM_ENGINE}\n\n[문체·전개 지침]\n${customRules}\n\n${ch.persona}`;
+      if (persona.name || persona.desc) {
+        sys += `\n\n[유저(주인공) 페르소나]\n- 이름/호칭: ${persona.name || "유저"}\n- 설정: ${persona.desc || ""}`;
       }
+      if (note) {
+        sys += `\n\n[현재 상황 노트 (최우선 반영)]\n${note}`;
+      }
+      return sys;
+    }
+
+    async function continueStory() {
+      document.getElementById("prompt").value = "*조용히 시선을 맞춘 채 다음 반응을 기다린다.*";
+      sendMessage();
+    }
+
+    async function rerollLast() {
+      if (messages.length < 2) return;
+      if (messages[messages.length - 1].role === "assistant") messages.pop();
+      const lastUser = messages[messages.length - 1];
+      if (!lastUser || lastUser.role !== "user") return;
+      messages.pop();
+
+      const rawText = lastUser.content.replace(/^📷 컷 요청:\s*/, "");
+      document.getElementById("prompt").value = rawText;
+      if (lastUser.content.startsWith("📷 컷 요청:")) generateDirectImage();
+      else sendMessage();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("prompt");
+      const text = input.value.trim();
       if (!text) return;
 
-      history.push({ role: "user", content: text });
-      promptEl.value = "";
-      saveHistory();
-      renderStory();
+      messages.push({ role: "user", content: text });
+      input.value = "";
+      renderChat();
 
-      setGeneratingState(true);
-      abortCtrl = new AbortController();
-
-      const aiTurn = document.createElement("div");
-      aiTurn.className = "turn ai";
-      const aiBubble = document.createElement("div");
-      aiBubble.className = "bubble";
-      aiBubble.textContent = "...";
-      aiTurn.appendChild(aiBubble);
-      storyEl.appendChild(aiTurn);
-      storyEl.scrollTop = storyEl.scrollHeight;
-
-      let fullReply = "";
+      const loadingWrap = document.createElement("div");
+      loadingWrap.className = "msg-wrap ai";
+      loadingWrap.innerHTML = `<div class="msg">답장 작성 중...</div>`;
+      chatEl.appendChild(loadingWrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
 
       try {
+        const sys = buildFullSystemPrompt();
         const apiMsgs = [
-          { role: "system", content: sysPrompt },
-          ...history.slice(-16).map(m => ({ role: m.role, content: m.content || "(장면 컷)" }))
+          { role: "system", content: sys },
+          ...messages.slice(-14).map(m => ({
+            role: m.role,
+            content: (m.status ? `[STATUS: ${m.status}]\n` : "") + (m.content || "(사진 컷)")
+          }))
         ];
 
-        const reqBody = {
-          model,
-          messages: apiMsgs,
-          temperature: 0.85,
-          max_tokens: 2500,
-          stream: true
-        };
-        if (model.startsWith("x-ai/grok-4")) {
-          reqBody.reasoning = { effort: "low" };
+        let reply = await callOpenRouter(apiMsgs, { temperature: 0.85, max_tokens: 2000 });
+        let imgUrl = null;
+        let imgTags = null;
+        let imgSeed = null;
+        let status = null;
+
+        const statusMatch = reply.match(/\[STATUS:\s*([\s\S]*?)\]/i);
+        if (statusMatch) {
+          status = statusMatch[1].trim();
+          reply = reply.replace(/\[STATUS:\s*[\s\S]*?\]/i, "").trim();
         }
 
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + key,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(reqBody),
-          signal: abortCtrl.signal
+        const imgRegex = /\[?(?:IMG|IMAGE)\s*:\s*([^\n\]]+)\]?/i;
+        const imgMatch = reply.match(imgRegex);
+        if (imgMatch) {
+          imgTags = imgMatch[1].trim();
+          reply = reply.replace(imgRegex, "").trim();
+        }
+        reply = reply.replace(/\[?(?:IMG|IMAGE)\s*:[^\n]*\]?/gi, "").trim();
+
+        if (autoImgEnabled && imgTags) {
+          loadingWrap.innerHTML = `<div class="msg">${formatNovelText(reply)}<br><br>📷 실사 컷 생성 중...</div>`;
+          try {
+            const imgResult = await createRealPhoto(imgTags);
+            imgUrl = imgResult.url;
+            imgTags = imgResult.usedTags;
+            imgSeed = imgResult.seed;
+          } catch (imgErr) {
+            reply += `\n\n(사진 생성 실패: ${imgErr.message})`;
+          }
+        }
+
+        messages.push({
+          role: "assistant",
+          content: reply,
+          imgUrl,
+          imgTags,
+          imgSeed,
+          status
         });
-
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          throw new Error(errJson.error?.message || `요청 실패 (${res.status})`);
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith("data:")) continue;
-            const payload = trimmed.slice(5).trim();
-            if (payload === "[DONE]") break;
-            try {
-              const parsed = JSON.parse(payload);
-              const delta = parsed.choices?.[0]?.delta?.content || "";
-              if (delta) {
-                fullReply += delta;
-                aiBubble.innerHTML = formatNovel(fullReply);
-                storyEl.scrollTop = storyEl.scrollHeight;
-              }
-            } catch (e) {}
-          }
-        }
-
-        if (!fullReply.trim()) {
-          throw new Error("빈 응답이 돌아왔어.");
-        }
-
-        history.push({ role: "assistant", content: fullReply.trim() });
-        saveHistory();
-        renderStory();
+        saveCurrentMessages();
+        renderChat();
       } catch (err) {
-        if (err.name === "AbortError") {
-          if (fullReply.trim()) {
-            history.push({ role: "assistant", content: fullReply.trim() });
-            saveHistory();
-          }
-          renderStory();
-        } else {
-          aiBubble.innerHTML = `에러: ${escapeHtml(err.message)}`;
+        loadingWrap.innerHTML = `<div class="msg">에러: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    /* ========== 설정 & Runware 모델 검색 ========== */
+    function setChatModel(id) {
+      document.getElementById("model-id").value = id;
+      localStorage.setItem("or_model", id);
+    }
+    function quickSearch(term, mode) {
+      document.getElementById("rw-search-query").value = term;
+      searchRunwareModels(mode);
+    }
+    async function searchRunwareModels(mode) {
+      const rwKey = (document.getElementById("rw-key").value || localStorage.getItem("rw_key") || "").trim();
+      const query = (document.getElementById("rw-search-query").value || "realistic").trim();
+      const resultsEl = document.getElementById("rw-results");
+      if (!rwKey) { alert("Runware API Key를 먼저 입력해 줘!"); return; }
+
+      resultsEl.style.display = "flex";
+      resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">"${escapeHtml(query)}" 검색 중...</div>`;
+
+      try {
+        const task = { taskType: "modelSearch", taskUUID: makeUUID(), search: query, limit: 25 };
+        task.category = mode === "checkpoint" ? "checkpoint" : "lora";
+
+        const res = await fetch("https://api.runware.ai/v1", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + rwKey, "Content-Type": "application/json" },
+          body: JSON.stringify([task])
+        });
+        const data = await res.json();
+        const list = data.data?.[0]?.results || [];
+        resultsEl.innerHTML = "";
+        if (list.length === 0) {
+          resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">검색 결과가 없어. 다른 검색어로 찾아봐!</div>`;
+          return;
         }
-      } finally {
-        setGeneratingState(false);
+        list.forEach(item => {
+          const air = cleanAirId(item.air || item.model || "", "");
+          if (!air) return;
+          const row = document.createElement("div");
+          row.className = "model-item";
+          if (item.heroImage || item.imageURL) {
+            const img = document.createElement("img");
+            img.className = "model-thumb";
+            img.src = item.heroImage || item.imageURL;
+            img.onerror = () => { img.style.display = "none"; };
+            row.appendChild(img);
+          }
+          const info = document.createElement("div");
+          info.className = "model-info";
+          info.innerHTML = `<div class="model-name">${escapeHtml(item.name || air)}</div><div class="model-air">${escapeHtml(air)}</div>`;
+          row.appendChild(info);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = mode === "checkpoint" ? "apply-btn" : "apply-btn lora";
+          btn.textContent = mode === "checkpoint" ? "베이스 적용" : "LoRA 적용";
+          btn.onclick = () => {
+            const targetId = mode === "checkpoint" ? "rw-img-model" : "rw-lora-model";
+            const storageKey = mode === "checkpoint" ? "rw_img_model" : "rw_lora_model";
+            document.getElementById(targetId).value = air;
+            localStorage.setItem(storageKey, air);
+            btn.textContent = "저장됨 ✓";
+            setTimeout(() => { btn.textContent = mode === "checkpoint" ? "베이스 적용" : "LoRA 적용"; }, 1200);
+          };
+          row.appendChild(btn);
+          resultsEl.appendChild(row);
+        });
+      } catch (err) {
+        resultsEl.innerHTML = `<div style="font-size:12px; color:#ff8fa3; padding:6px;">${escapeHtml(err.message)}</div>`;
       }
     }
 
     function openSettings() {
-      document.getElementById("or-key").value = localStorage.getItem("or_key") || "";
-      document.getElementById("or-model").value = localStorage.getItem("or_model") || DEFAULT_OR_MODEL;
-      document.getElementById("sys-prompt").value = localStorage.getItem("sys_prompt") || DEFAULT_SYS_PROMPT;
-      document.getElementById("opening-text").value = localStorage.getItem("mangi_novel_opening") || DEFAULT_OPENING;
+      document.getElementById("api-key").value = localStorage.getItem("or_key") || "";
+      document.getElementById("model-id").value = getActiveChatModel();
+      document.getElementById("custom-rules").value = localStorage.getItem("mangi_custom_rules") || DEFAULT_CUSTOM_RULES;
       document.getElementById("rw-key").value = localStorage.getItem("rw_key") || "";
-      document.getElementById("rw-model").value = localStorage.getItem("rw_model") || DEFAULT_RW_MODEL;
+      document.getElementById("rw-img-model").value = localStorage.getItem("rw_img_model") || DEFAULT_RW_IMG;
+      document.getElementById("rw-lora-model").value = localStorage.getItem("rw_lora_model") || "";
       document.getElementById("settings-modal").style.display = "flex";
     }
-
-    function closeSettings() {
-      document.getElementById("settings-modal").style.display = "none";
-    }
-
+    function closeSettings() { document.getElementById("settings-modal").style.display = "none"; }
     function saveSettings() {
-      localStorage.setItem("or_key", document.getElementById("or-key").value.trim());
-      localStorage.setItem("or_model", document.getElementById("or-model").value.trim() || DEFAULT_OR_MODEL);
-      localStorage.setItem("sys_prompt", document.getElementById("sys-prompt").value.trim() || DEFAULT_SYS_PROMPT);
-      localStorage.setItem("mangi_novel_opening", document.getElementById("opening-text").value.trim() || DEFAULT_OPENING);
+      localStorage.setItem("or_key", document.getElementById("api-key").value.trim());
+      localStorage.setItem("or_model", document.getElementById("model-id").value.trim() || DEFAULT_MODEL);
+      localStorage.setItem("mangi_custom_rules", document.getElementById("custom-rules").value.trim() || DEFAULT_CUSTOM_RULES);
       localStorage.setItem("rw_key", document.getElementById("rw-key").value.trim());
-      localStorage.setItem("rw_model", cleanAir(document.getElementById("rw-model").value, DEFAULT_RW_MODEL));
+      localStorage.setItem("rw_img_model", cleanAirId(document.getElementById("rw-img-model").value, DEFAULT_RW_IMG));
+      localStorage.setItem("rw_lora_model", cleanAirId(document.getElementById("rw-lora-model").value, ""));
       closeSettings();
     }
 
-    async function searchRwModels() {
-      const rwKey = (document.getElementById("rw-key").value || localStorage.getItem("rw_key") || "").trim();
-      const query = (document.getElementById("rw-query").value || "illustrious").trim();
-      const resBox = document.getElementById("rw-results");
-      if (!rwKey) {
-        alert("Runware API Key를 먼저 입력해 줘!");
-        return;
-      }
-      resBox.style.display = "flex";
-      resBox.innerHTML = `<div style="font-size:12px; color:#aaa; padding:4px;">검색 중...</div>`;
-
-      try {
-        const res = await fetch("https://api.runware.ai/v1", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + rwKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify([{
-            taskType: "modelSearch",
-            taskUUID: uuid(),
-            search: query,
-            category: "checkpoint",
-            limit: 20
-          }])
-        });
-        const data = await res.json();
-        const list = data.data?.[0]?.results || [];
-        resBox.innerHTML = "";
-        if (list.length === 0) {
-          resBox.innerHTML = `<div style="font-size:12px; color:#aaa; padding:4px;">검색 결과가 없어.</div>`;
-          return;
-        }
-        list.forEach(item => {
-          const air = cleanAir(item.air || item.model || "", "");
-          if (!air) return;
-          const row = document.createElement("div");
-          row.className = "rw-item";
-          row.innerHTML = `
-            <div class="rw-item-info">
-              <div class="rw-item-name">${escapeHtml(item.name || air)}</div>
-              <div class="rw-item-air">${escapeHtml(air)}</div>
-            </div>
-          `;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "rw-apply";
-          btn.textContent = "적용";
-          btn.onclick = () => {
-            document.getElementById("rw-model").value = air;
-            localStorage.setItem("rw_model", air);
-            btn.textContent = "저장됨";
-            setTimeout(() => { btn.textContent = "적용"; }, 1200);
-          };
-          row.appendChild(btn);
-          resBox.appendChild(row);
-        });
-      } catch (err) {
-        resBox.innerHTML = `<div style="font-size:12px; color:#ff8fa3; padding:4px;">${escapeHtml(err.message)}</div>`;
-      }
-    }
-
-    promptEl.addEventListener("input", () => {
-      promptEl.style.height = "auto";
-      promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
-    });
-
-    loadHistory();
-    renderStory();
+    loadCharacters();
+    renderLobby();
   </script>
 </body>
 </html>
