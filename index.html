@@ -100,19 +100,63 @@
     }
     #settings-modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-      justify-content: center; align-items: center; padding: 16px; z-index: 100;
+      justify-content: center; align-items: center; padding: 14px; z-index: 100;
     }
     .modal-box {
-      background: #1b1b20; padding: 20px; border-radius: 14px; width: 100%; max-width: 420px;
-      display: flex; flex-direction: column; gap: 12px; max-height: 85dvh; overflow-y: auto;
+      background: #1b1b20; padding: 18px; border-radius: 14px; width: 100%; max-width: 440px;
+      display: flex; flex-direction: column; gap: 11px; max-height: 88dvh; overflow-y: auto;
       border: 1px solid #333;
     }
     .modal-box label { font-size: 12px; color: #aaa; display: block; margin-bottom: 4px; }
     .modal-box input, .modal-box textarea {
       width: 100%; background: #282830; color: #fff; border: 1px solid #444;
-      border-radius: 8px; padding: 10px; font-size: 14px;
+      border-radius: 8px; padding: 9px 10px; font-size: 14px; transition: border-color 0.3s;
     }
-    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .search-box {
+      background: #141418; border: 1px solid #32323d; border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .search-row { display: flex; gap: 6px; }
+    .search-row input { flex: 1; padding: 8px 10px; font-size: 13px; }
+    .search-btn {
+      background: #3a3a48; color: #fff; border: 1px solid #555; border-radius: 8px;
+      padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .chip-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .chip {
+      background: #25252e; color: #ccc; border: 1px solid #3c3c4a; border-radius: 12px;
+      padding: 3px 9px; font-size: 11px; cursor: pointer;
+    }
+    #rw-search-results {
+      display: none; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto;
+      padding-right: 2px;
+    }
+    .model-item {
+      display: flex; align-items: center; gap: 8px; background: #212128;
+      border: 1px solid #33333f; border-radius: 8px; padding: 7px;
+    }
+    .model-thumb {
+      width: 42px; height: 42px; border-radius: 6px; object-fit: cover; background: #111; flex-shrink: 0;
+    }
+    .model-info { flex: 1; min-width: 0; }
+    .model-name {
+      font-size: 12px; font-weight: 700; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .model-air {
+      font-size: 11px; color: #ff8fa3; font-family: monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .model-meta { font-size: 10px; color: #888; }
+    .model-btns { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .apply-btn {
+      background: rgba(255, 65, 108, 0.25); color: #ffd6e0; border: 1px solid rgba(255, 65, 108, 0.5);
+      border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+    .apply-btn.vid {
+      background: rgba(65, 145, 255, 0.22); color: #cde2ff; border-color: rgba(65, 145, 255, 0.45);
+    }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
     .modal-btns button { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; }
     .save-btn { background: #ff416c; color: #fff; font-weight: bold; }
     .close-btn { background: #444; color: #fff; }
@@ -161,9 +205,25 @@
         <label>Runware API Key (이미지+영상)</label>
         <input type="password" id="rw-key" placeholder="Runware API 키 입력" />
       </div>
+
+      <div class="search-box">
+        <label style="margin:0; color:#ff8fa3; font-weight:600;">🔍 Runware 살아있는 모델 바로 검색</label>
+        <div class="search-row">
+          <input type="text" id="rw-search-query" value="illustrious" placeholder="모델명 검색 (예: illustrious, anime, vidu, wan)" />
+          <button type="button" class="search-btn" onclick="searchRunwareModels()">검색</button>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" onclick="quickSearch('illustrious')">#illustrious (웹툰)</button>
+          <button type="button" class="chip" onclick="quickSearch('anime')">#anime</button>
+          <button type="button" class="chip" onclick="quickSearch('vidu')">#vidu (영상)</button>
+          <button type="button" class="chip" onclick="quickSearch('wan')">#wan (영상)</button>
+        </div>
+        <div id="rw-search-results"></div>
+      </div>
+
       <div>
-        <label>Runware 이미지 모델 AIR ID (예: civitai:827184@2167369)</label>
-        <input type="text" id="rw-img-model" placeholder="civitai:827184@2167369" />
+        <label>Runware 이미지 모델 AIR ID</label>
+        <input type="text" id="rw-img-model" placeholder="위에서 검색 후 [이미지 적용] 클릭" />
       </div>
       <div>
         <label>Runware 영상 모델 AIR ID (I2V)</label>
@@ -175,7 +235,7 @@
       </div>
       <div>
         <label>캐릭터 설정 (시스템 프롬프트)</label>
-        <textarea id="sys-prompt" rows="5"></textarea>
+        <textarea id="sys-prompt" rows="4"></textarea>
       </div>
       <div class="modal-btns">
         <button class="close-btn" onclick="closeSettings()">닫기</button>
@@ -242,6 +302,116 @@ Mix spoken dialogue ("대사") with expressive scene descriptions (*행동, 표�
       const btn = document.getElementById("stage-toggle");
       mediaEl.style.display = stageHidden ? "none" : "block";
       btn.textContent = stageHidden ? "컷 펼치기" : "컷 숨기기";
+    }
+
+    function quickSearch(term) {
+      document.getElementById("rw-search-query").value = term;
+      searchRunwareModels();
+    }
+
+    async function searchRunwareModels() {
+      const rwKey = document.getElementById("rw-key").value.trim() || localStorage.getItem("rw_key");
+      const query = document.getElementById("rw-search-query").value.trim() || "illustrious";
+      const resultsEl = document.getElementById("rw-search-results");
+
+      if (!rwKey) {
+        alert("먼저 위의 Runware API Key 칸에 키를 입력해 줘!");
+        return;
+      }
+
+      resultsEl.style.display = "flex";
+      resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">"${escapeHtml(query)}" 모델 검색 중...</div>`;
+
+      try {
+        const res = await fetch("https://api.runware.ai/v1", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + rwKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify([{
+            taskType: "modelSearch",
+            taskUUID: makeUUID(),
+            search: query,
+            limit: 12
+          }])
+        });
+
+        const data = await res.json();
+        if (data.errors && data.errors.length > 0) throw new Error(data.errors[0].message);
+
+        const list = (data.data && data.data[0] && Array.isArray(data.data[0].results))
+          ? data.data[0].results
+          : (Array.isArray(data.data) ? data.data : []);
+
+        resultsEl.innerHTML = "";
+        if (list.length === 0) {
+          resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">검색 결과가 없어. 다른 영단어로 검색해 봐!</div>`;
+          return;
+        }
+
+        list.forEach(item => {
+          const air = item.air || item.model || "";
+          if (!air) return;
+          const name = item.name || item.title || air;
+          const thumb = item.heroImage || item.imageURL || "";
+          const meta = [item.category, item.architecture, item.version].filter(Boolean).join(" · ");
+
+          const row = document.createElement("div");
+          row.className = "model-item";
+
+          if (thumb) {
+            const img = document.createElement("img");
+            img.className = "model-thumb";
+            img.src = thumb;
+            img.onerror = () => { img.style.display = "none"; };
+            row.appendChild(img);
+          }
+
+          const info = document.createElement("div");
+          info.className = "model-info";
+          info.innerHTML = `
+            <div class="model-name">${escapeHtml(name)}</div>
+            <div class="model-air">${escapeHtml(air)}</div>
+            <div class="model-meta">${escapeHtml(meta)}</div>
+          `;
+          row.appendChild(info);
+
+          const btns = document.createElement("div");
+          btns.className = "model-btns";
+
+          const imgBtn = document.createElement("button");
+          imgBtn.type = "button";
+          imgBtn.className = "apply-btn";
+          imgBtn.textContent = "이미지 적용";
+          imgBtn.onclick = () => {
+            const target = document.getElementById("rw-img-model");
+            target.value = air;
+            target.style.borderColor = "#ff416c";
+            imgBtn.textContent = "적용됨 ✓";
+            setTimeout(() => { target.style.borderColor = "#444"; imgBtn.textContent = "이미지 적용"; }, 1200);
+          };
+
+          const vidBtn = document.createElement("button");
+          vidBtn.type = "button";
+          vidBtn.className = "apply-btn vid";
+          vidBtn.textContent = "영상 적용";
+          vidBtn.onclick = () => {
+            const target = document.getElementById("rw-vid-model");
+            target.value = air;
+            target.style.borderColor = "#4191ff";
+            vidBtn.textContent = "적용됨 ✓";
+            setTimeout(() => { target.style.borderColor = "#444"; vidBtn.textContent = "영상 적용"; }, 1200);
+          };
+
+          btns.appendChild(imgBtn);
+          btns.appendChild(vidBtn);
+          row.appendChild(btns);
+          resultsEl.appendChild(row);
+        });
+      } catch (err) {
+        resultsEl.innerHTML = `<div style="font-size:12px; color:#ff8fa3; padding:6px;">검색 에러: ${escapeHtml(err.message)}</div>`;
+      }
     }
 
     function renderChat() {
