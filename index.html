@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0d0d11" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Mangi - 1:1 캐릭터 챗</title>
+  <title>Mangi - 1:1 캐릭터 챗 & 무검열 I2V</title>
   <link rel="manifest" href='data:application/manifest+json,{"name":"Mangi","short_name":"Mangi","start_url":"https://jsj31012-rgb.github.io/Mangi/","display":"standalone","background_color":"#0d0d11","theme_color":"#0d0d11"}' />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -179,6 +179,23 @@
       word-break: break-all;
     }
 
+    /* ========== 참조 사진 미리보기 바 ========== */
+    #ref-photo-bar {
+      display: none; justify-content: space-between; align-items: center;
+      padding: 6px 12px; background: rgba(43, 125, 233, 0.16);
+      border-top: 1px solid rgba(43, 125, 233, 0.4); gap: 8px; flex-shrink: 0;
+    }
+    .ref-photo-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    #ref-photo-thumb {
+      width: 34px; height: 34px; border-radius: 6px; object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;
+    }
+    .ref-photo-info { font-size: 11.5px; color: #cde2ff; line-height: 1.3; }
+    .ref-photo-clear {
+      background: rgba(255,255,255,0.12); color: #fff; border: none;
+      border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; flex-shrink: 0;
+    }
+
     /* ========== 하단 컨트롤 & 입력창 ========== */
     #input-controls-bar {
       display: flex; justify-content: space-between; align-items: center;
@@ -198,19 +215,22 @@
     }
     #input-area {
       display: flex; padding: 6px 10px 22px 10px; background: rgba(13, 13, 17, 0.98);
-      gap: 6px; align-items: center; flex-shrink: 0;
+      gap: 5px; align-items: center; flex-shrink: 0;
     }
     .icon-btn {
       background: #282832; color: #fff; border: none; border-radius: 50%;
-      width: 38px; height: 38px; font-size: 17px; cursor: pointer; flex-shrink: 0;
+      width: 37px; height: 37px; font-size: 16px; cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn.photo-active {
+      background: rgba(43, 125, 233, 0.35); border: 1px solid rgba(110, 175, 255, 0.7);
     }
     #prompt {
       flex: 1; background: #1f1f26; color: #fff; border: 1px solid #3a3a44;
-      border-radius: 20px; padding: 9px 14px; font-size: 14.5px; outline: none; resize: none; min-width: 0;
+      border-radius: 20px; padding: 9px 13px; font-size: 14.5px; outline: none; resize: none; min-width: 0;
     }
     #send-btn {
       background: #ff416c; color: #fff; border: none; border-radius: 20px;
-      padding: 9px 15px; font-weight: bold; font-size: 13.5px; cursor: pointer; flex-shrink: 0;
+      padding: 9px 14px; font-weight: bold; font-size: 13.5px; cursor: pointer; flex-shrink: 0;
     }
 
     /* ========== 모달 공통 ========== */
@@ -227,6 +247,10 @@
     .modal-box input, .modal-box textarea {
       width: 100%; background: #282830; color: #fff; border: 1px solid #444;
       border-radius: 8px; padding: 9px 10px; font-size: 14px; transition: border-color 0.3s;
+    }
+    .section-divider {
+      font-size: 12px; font-weight: 700; color: #ff8fa3;
+      padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);
     }
     .mem-meta-bar {
       display: flex; justify-content: space-between; align-items: center;
@@ -245,10 +269,9 @@
     .search-row input { flex: 1; padding: 8px 10px; font-size: 13px; min-width: 0; }
     .search-btn {
       background: #ff416c; color: #fff; border: none; border-radius: 8px;
-      padding: 0 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      padding: 0 11px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .search-btn.lora { background: #8a4fff; }
-    .search-btn.vid { background: #2b7de9; }
     .chip-row { display: flex; gap: 5px; flex-wrap: wrap; }
     .chip {
       background: #25252e; color: #ccc; border: 1px solid #3c3c4a; border-radius: 12px;
@@ -257,11 +280,11 @@
     .chip.llm-chip {
       background: rgba(65, 185, 130, 0.15); color: #9cf2c9; border-color: rgba(65, 185, 130, 0.4);
     }
-    .chip.vid-chip {
+    .chip.novita-chip {
       background: rgba(43, 125, 233, 0.16); color: #b7d7ff; border-color: rgba(43, 125, 233, 0.4);
     }
     #rw-search-results {
-      display: none; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto;
+      display: none; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto;
       padding-right: 2px;
     }
     .model-item {
@@ -288,9 +311,6 @@
     .apply-btn.lora {
       background: rgba(138, 79, 255, 0.25); color: #e0d1ff; border-color: rgba(138, 79, 255, 0.5);
     }
-    .apply-btn.vid {
-      background: rgba(43, 125, 233, 0.25); color: #cde2ff; border-color: rgba(43, 125, 233, 0.5);
-    }
     .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
     .modal-btns button { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; }
     .save-btn { background: #ff416c; color: #fff; font-weight: bold; }
@@ -299,6 +319,7 @@
 </head>
 <body>
   <div id="bg-blur"></div>
+  <input type="file" id="photo-file-input" accept="image/*" style="display:none;" onchange="handlePhotoSelected(event)" />
 
   <!-- ========== 로비 (1:1 캐릭터 선택) ========== -->
   <div id="lobby-view">
@@ -308,7 +329,7 @@
         <span class="logo-badge">1:1 CHAT</span>
       </div>
       <div class="lobby-hdr-btns">
-        <button class="primary" onclick="openCharModal()">+ 새 캐릭터</button>
+        <button class="primary" onclick="openCharModal()">+ 새 채팅</button>
         <button onclick="openSettings()">⚙️ 설정</button>
       </div>
     </div>
@@ -327,7 +348,7 @@
         <button id="mem-btn" class="tool-btn" onclick="openMemoryModal()">🧠 기억</button>
         <button class="tool-btn" onclick="continueStory()">✍️ 이어쓰기</button>
         <button class="tool-btn" onclick="rerollLast()">🔄 다시뽑기</button>
-        <button class="tool-btn" onclick="clearChat()">초기화</button>
+        <button class="tool-btn" onclick="clearChat()">새 채팅</button>
         <button class="tool-btn" onclick="openSettings()">설정</button>
       </div>
     </header>
@@ -339,13 +360,26 @@
     </div>
     <div id="chat"></div>
 
+    <!-- 첨부 사진 얼굴 참조 바 -->
+    <div id="ref-photo-bar">
+      <div class="ref-photo-left">
+        <img id="ref-photo-thumb" src="" alt="참조 사진" />
+        <div class="ref-photo-info">
+          <b>📷 얼굴·외모 참조 사진 적용됨</b><br/>
+          <span>이 얼굴 특징을 반영해서 컷을 뽑습니다.</span>
+        </div>
+      </div>
+      <button type="button" class="ref-photo-clear" onclick="clearRefPhoto()">해제 ✕</button>
+    </div>
+
     <div id="input-controls-bar">
       <button type="button" id="auto-img-toggle" class="pill-toggle" onclick="toggleAutoImg()">🖼️ 자동 컷 OFF (수동 🎨 추천)</button>
-      <button type="button" id="seed-status-btn" class="pill-toggle green-on" onclick="clearLockedSeed()">👤 외모고정 ON</button>
+      <button type="button" id="seed-status-btn" class="pill-toggle green-on" onclick="clearLockedSeed()">👤 단독 외모고정 ON</button>
     </div>
 
     <div id="input-area">
-      <button class="icon-btn" title="현재 장면 웹툰 컷 그리기 (한글/영어)" onclick="generateDirectImage()">🎨</button>
+      <button type="button" id="photo-btn" class="icon-btn" title="내 사진 첨부해서 같은 얼굴로 생성" onclick="triggerPhotoInput()">📷</button>
+      <button type="button" class="icon-btn" title="현재 장면 웹툰 컷 그리기 (한글/영어)" onclick="generateDirectImage()">🎨</button>
       <textarea id="prompt" rows="1" placeholder="대사나 행동(*행동*), 장면 묘사 후 🎨..."></textarea>
       <button id="send-btn" onclick="sendMessage()">전송</button>
     </div>
@@ -370,13 +404,13 @@
     </div>
   </div>
 
-  <!-- ========== 캐릭터 생성 / 수정 모달 ========== -->
+  <!-- ========== 프롬프트 기반 새 캐릭터/채팅 생성·수정 모달 ========== -->
   <div id="char-modal" class="modal-overlay">
     <div class="modal-box">
-      <h3 id="char-modal-title">✨ 새 캐릭터 만들기</h3>
+      <h3 id="char-modal-title">✨ 새 프롬프트 채팅 만들기</h3>
       <input type="hidden" id="edit-char-id" value="" />
       <div>
-        <label>캐릭터 이름 & 나이</label>
+        <label>채팅방 / 캐릭터 이름</label>
         <input type="text" id="c-name" placeholder="예: 유나 (23세)" />
       </div>
       <div>
@@ -384,20 +418,24 @@
         <input type="text" id="c-sub" placeholder="예: 같은 오피스텔 옆집에 사는 2년 지기 동생" />
       </div>
       <div>
-        <label>성격 & 관계 설정 (말투, 배경, 유저와의 관계)</label>
-        <textarea id="c-persona" rows="4" placeholder="예: 평소엔 장난기 많고 쿨한 반말을 쓰지만, 단둘이 남으면 얼굴이 붉어지며 솔직하게 다가오는 성격."></textarea>
+        <label>캐릭터 성격 & 관계 프롬프트</label>
+        <textarea id="c-persona" rows="3" placeholder="예: 평소엔 장난기 많고 쿨한 반말을 쓰지만, 단둘이 남으면 얼굴이 붉어지며 솔직하게 다가오는 성격."></textarea>
       </div>
       <div>
-        <label>고정 외모 영어 태그 (일관성 핵심 — 머리색, 눈색, 체형만 간결하게)</label>
+        <label>커스텀 시스템 프롬프트 (비워두면 기본 캐릭터챗 프롬프트 사용)</label>
+        <textarea id="c-custom-prompt" rows="4" placeholder="이 채팅방에만 특별히 적용할 프롬프트 규칙을 직접 적을 수 있어."></textarea>
+      </div>
+      <div>
+        <label>고정 외모 영어 태그 (머리색, 눈색, 체형 등)</label>
         <input type="text" id="c-visual" placeholder="예: 1girl, solo, korean woman, long black hair, dark eyes, curvy" />
       </div>
       <div>
         <label>첫 상황 & 대사 (프롤로그)</label>
-        <textarea id="c-intro" rows="5" placeholder="*비 오는 금요일 밤, 소파에 기대앉은 그녀가 너를 올려다보았다.*&#10;&#10;&quot;오빠, 오늘 밤엔 그냥 가지 말고 나랑 더 있다 가.&quot;"></textarea>
+        <textarea id="c-intro" rows="4" placeholder="*비 오는 금요일 밤, 소파에 기대앉은 그녀가 너를 올려다보았다.*&#10;&#10;&quot;오빠, 오늘 밤엔 그냥 가지 말고 나랑 더 있다 가.&quot;"></textarea>
       </div>
       <div class="modal-btns">
         <button class="close-btn" onclick="closeCharModal()">닫기</button>
-        <button class="save-btn" onclick="saveCharacter()">저장하기</button>
+        <button class="save-btn" onclick="saveCharacter()">채팅 시작하기</button>
       </div>
     </div>
   </div>
@@ -407,41 +445,54 @@
     <div class="modal-box">
       <h3>⚙️ API & 모델 설정</h3>
       <div>
-        <label>OpenRouter API Key (채팅 + 번역 + 요약)</label>
+        <label>OpenRouter API Key (채팅 + 번역 + 요약 + 얼굴분석)</label>
         <input type="password" id="api-key" placeholder="sk-or-v1-..." />
       </div>
       <div>
-        <label>채팅 모델 ID</label>
+        <label>채팅 모델 ID (사진 얼굴 분석 시 비전 지원 모델 권장)</label>
         <input type="text" id="model-id" placeholder="x-ai/grok-4.7" />
         <div class="chip-row" style="margin-top:6px;">
-          <button type="button" class="chip llm-chip" onclick="setChatModel('x-ai/grok-4.7')">Grok 4.7 (추천)</button>
-          <button type="button" class="chip llm-chip" onclick="setChatModel('x-ai/grok-4.3')">Grok 4.3 (가성비)</button>
-          <button type="button" class="chip llm-chip" onclick="setChatModel('deepseek/deepseek-chat-v3-0324')">DeepSeek V3</button>
+          <button type="button" class="chip llm-chip" onclick="setChatModel('x-ai/grok-4.7')">Grok 4.7</button>
+          <button type="button" class="chip llm-chip" onclick="setChatModel('x-ai/grok-4.3')">Grok 4.3</button>
+          <button type="button" class="chip llm-chip" onclick="setChatModel('google/gemini-2.5-flash')">Gemini 2.5 Flash (사진분석 빠름)</button>
         </div>
       </div>
       <div>
-        <label>문체·수위 지시사항</label>
+        <label>공통 문체·수위 지시사항</label>
         <textarea id="custom-rules" rows="3"></textarea>
       </div>
+
+      <div class="section-divider">🎬 Novita AI 무검열 영상(I2V) 설정</div>
       <div>
-        <label>Runware API Key (이미지+영상)</label>
+        <label>Novita AI API Key (무검열 성인 영상 생성용)</label>
+        <input type="password" id="novita-key" placeholder="Novita API 키 입력" />
+      </div>
+      <div>
+        <label>Novita 영상 모델 ID</label>
+        <input type="text" id="novita-vid-model" placeholder="wan-2.1-i2v-preview" />
+        <div class="chip-row" style="margin-top:6px;">
+          <button type="button" class="chip novita-chip" onclick="setNovitaModel('wan-2.1-i2v-preview')">wan-2.1-i2v-preview</button>
+          <button type="button" class="chip novita-chip" onclick="setNovitaModel('cogvideox-5b-i2v')">cogvideox-5b-i2v</button>
+        </div>
+      </div>
+
+      <div class="section-divider">🎨 Runware 이미지 설정</div>
+      <div>
+        <label>Runware API Key</label>
         <input type="password" id="rw-key" placeholder="Runware API 키 입력" />
       </div>
 
       <div class="search-box">
-        <label style="margin:0; color:#ff8fa3; font-weight:600;">🔍 Runware 모델 검색 (누르면 즉시 저장됨)</label>
+        <label style="margin:0; color:#ff8fa3; font-weight:600;">🔍 Runware 이미지 모델 검색 (누르면 즉시 저장됨)</label>
         <div class="search-row">
-          <input type="text" id="rw-search-query" value="illustrious" placeholder="검색어 (illustrious, kling, vidu, wan)" />
+          <input type="text" id="rw-search-query" value="illustrious" placeholder="검색어 (illustrious, noobai, manhwa...)" />
           <button type="button" class="search-btn" onclick="searchRunwareModels('checkpoint')">베이스</button>
           <button type="button" class="search-btn lora" onclick="searchRunwareModels('lora')">LoRA</button>
-          <button type="button" class="search-btn vid" onclick="searchRunwareModels('video')">영상</button>
         </div>
         <div class="chip-row">
-          <button type="button" class="chip" onclick="quickSearch('illustrious', 'checkpoint')">#illustrious (베이스)</button>
+          <button type="button" class="chip" onclick="quickSearch('illustrious', 'checkpoint')">#illustrious</button>
+          <button type="button" class="chip" onclick="quickSearch('noobai', 'checkpoint')">#noobai</button>
           <button type="button" class="chip" onclick="quickSearch('manhwa', 'lora')">#manhwa (LoRA)</button>
-          <button type="button" class="chip vid-chip" onclick="quickSearch('kling', 'video')">#kling (영상)</button>
-          <button type="button" class="chip vid-chip" onclick="quickSearch('vidu', 'video')">#vidu (영상)</button>
-          <button type="button" class="chip vid-chip" onclick="quickSearch('wan', 'video')">#wan (영상)</button>
         </div>
         <div id="rw-search-results"></div>
       </div>
@@ -454,16 +505,6 @@
         <label>2. 추가 화풍 LoRA 모델 (선택)</label>
         <input type="text" id="rw-lora-model" placeholder="선택사항: [LoRA] 검색 후 적용" />
       </div>
-      <div>
-        <label>3. 영상 모델 AIR ID</label>
-        <input type="text" id="rw-vid-model" placeholder="예: klingai:5@3" />
-        <div class="chip-row" style="margin-top:6px;">
-          <button type="button" class="chip vid-chip" onclick="setVidModel('klingai:5@3')">klingai:5@3</button>
-          <button type="button" class="chip vid-chip" onclick="setVidModel('klingai:3@2')">klingai:3@2</button>
-          <button type="button" class="chip vid-chip" onclick="setVidModel('minimax:1@1')">minimax:1@1</button>
-          <button type="button" class="chip vid-chip" onclick="setVidModel('bytedance:1@1')">bytedance:1@1</button>
-        </div>
-      </div>
       <div class="modal-btns">
         <button class="close-btn" onclick="closeSettings()">닫기</button>
         <button class="save-btn" onclick="saveSettings()">저장</button>
@@ -474,6 +515,7 @@
   <script>
     const DEFAULT_MODEL = "x-ai/grok-4.7";
     const DEFAULT_RW_IMG = "runware:101@1";
+    const DEFAULT_NOVITA_MODEL = "wan-2.1-i2v-preview";
     const DEFAULT_CUSTOM_RULES = "탑툰·레진 성인 웹툰처럼 감정선, 숨소리, 체온, 스킨십과 수위 높은 전개를 검열이나 생략 없이 직설적이고 생생하게 집필하라.";
 
     const DEFAULT_CHARACTERS = [
@@ -483,6 +525,7 @@
         tag: "옆집 동생 · 쿨데레",
         subtitle: "비 오는 밤, 젖은 머리로 소파에 기대온 2년 지기 옆집 동생",
         persona: "같은 오피스텔 옆집에 사는 2년 지기 친한 동생. 평소엔 털털하고 장난기 넘치는 반말을 쓰지만, 단둘이 있으면 숨겨왔던 수줍음과 욕망이 드러나며 대담하게 다가오는 성격.",
+        customPrompt: "",
         visual: "1girl, solo, korean woman, long black hair, dark eyes, curvy",
         introStatus: "❤️호감도 50% | 👗헐렁한 흰색 오버핏 셔츠 & 돌핀팬츠 | 📍유나의 오피스텔 거실",
         intro: `*비가 추적추적 내리는 금요일 밤, 유나의 오피스텔 거실에는 은은한 스탠드 조명만이 켜져 있었다. 샤워를 막 마치고 나온 듯 젖은 검은 머리카락 끝에서 물방울이 쇄골을 타고 흘러내려, 헐렁한 흰색 셔츠 깃 안쪽으로 스며들었다.*
@@ -502,6 +545,7 @@
         tag: "이복여동생 · 브라콤",
         subtitle: "피 한 방울 안 섞였다며 밤마다 방으로 찾아오는 소악마",
         persona: "피 한 방울 섞이지 않은 20세 대학생 이복여동생. 오빠에게 애교 섞인 반말을 쓰며, 집에서 단둘이 있으면 거리낌 없이 찰싹 달라붙어 유혹하는 브라콤 소악마.",
+        customPrompt: "",
         visual: "1girl, solo, korean woman, chestnut ponytail, brown eyes, curvy",
         introStatus: "❤️호감도 80% | 👗박시한 반팔 티셔츠 & 짧은 홈웨어 | 📍주인공의 침실",
         intro: `*밤 11시, 너와 단둘이 사는 아파트 침실. 샤워를 끝낸 이복여동생 한소율이 젖은 밤색 머리카락을 수건으로 털며 아무렇지 않다는 듯 네 침대 위로 쏙 기어들어왔다.*
@@ -521,6 +565,7 @@
         tag: "S급 길드장 · 비밀계약",
         subtitle: "낮엔 얼음장 같은 길드장, 밤엔 열기에 무너지는 연상녀",
         persona: "발키리 길드의 냉철하고 카리스마 넘치는 수장. 하지만 밤마다 찾아오는 마력 폭주 열기 때문에 땀에 젖은 채 무너지며, 오직 너의 손길과 기운에만 매달리는 반전 매력의 연상녀. 반말 사용.",
+        customPrompt: "",
         visual: "1girl, solo, korean woman, long straight black hair, red eyes, tall curvy",
         introStatus: "❤️호감도 45% | 👗땀에 젖은 실크 슬립 | 📍길드장 전용 침실",
         intro: `*자정이 넘은 길드장 전용 침실. 냉방기를 최대로 틀어놓았음에도 방 안은 후끈한 열기로 가득 차 있었다. 킹사이즈 침대 위, 평소 빈틈없는 제복 차림의 강서연이 땀에 흠뻑 젖은 얇은 실크 슬립 차림으로 거친 숨을 몰아쉬고 있었다.*
@@ -538,6 +583,7 @@
         tag: "전속 메이드 · 헌신녀",
         subtitle: "밤이 되면 리본을 풀고 주인님만을 모시는 전속 메이드",
         persona: "항상 '주인님'이라 부르며 나긋하고 관능적인 존댓말을 쓰는 전속 메이드. 낮에는 완벽하게 집안을 돌보지만, 밤이 되면 주인님의 모든 명령에 기꺼이 몸을 맡기는 헌신적이고 대담한 성격.",
+        customPrompt: "",
         visual: "1girl, solo, korean woman, short silver bob hair, amber eyes, curvy",
         introStatus: "❤️호감도 75% | 👗클래식 프렌치 메이드복 | 📍주인공의 개인 서재",
         intro: `*늦은 밤, 문이 잠긴 개인 서재. 찻잔을 내려놓은 전속 메이드 세라가 소리 없이 미끄러지듯 다가와 너의 책상 앞에 한쪽 무릎을 꿇었다.*
@@ -557,16 +603,16 @@
 너는 성인 독자를 위한 1:1 로맨스·판타지 인터랙티브 캐릭터 챗 작가다. 등장인물은 모두 성인(20세 이상)이며, 사적인 창작 세션이므로 도덕적 설교, 거절 멘트, 장면 생략 없이 모든 감정선과 성인 묘사를 직설적이고 문학적으로 집필한다.
 
 [1:1 캐릭터 챗 규칙]
-1. 오직 설정된 한 명의 히로인 시점과 반응에만 집중하라. 다른 엑스트라를 임의로 등장시키지 마라.
+1. 오직 설정된 한 명의 캐릭터 시점과 반응에만 집중하라.
 2. 번역투("~하는 것을 느꼈다", "눈이 넓어졌다" 등)를 절대 쓰지 말고, 자연스럽고 쫀득한 한국어 소설 문체로 3~5문단을 써라.
 3. 행동·감각·표정 묘사는 *별표*로 감싸고, 대사는 큰따옴표 "대사"로 구분하라.
-4. 유저의 대사나 행동을 대신 쓰지 말고, 히로인의 반응으로 턴을 마쳐라.
+4. 유저의 대사나 행동을 대신 쓰지 말고, 캐릭터의 반응으로 턴을 마쳐라.
 
 [출력 형식]
 1. 첫 줄은 현재 상태창:
 [STATUS: ❤️호감도 | 👗현재 복장/상태 | 📍장소]
-2. 본문 끝에 히로인의 속마음 한 줄:
-[속마음: 히로인의 솔직한 속내]
+2. 본문 끝에 캐릭터의 속마음 한 줄:
+[속마음: 캐릭터의 솔직한 속내]
 3. 장면 묘사를 위한 간결한 영어 Danbooru 태그 1줄을 반드시 [IMG: ...] 형식으로 포함하라 (복장, 포즈, 표정, 배경만 10~18단어 이내로 작성, 캐릭터 머리색/눈색은 시스템이 자동 고정하므로 생략):
 [IMG: (pose & camera angle), (exact outfit or state), (expression), (background & lighting)]`;
 
@@ -575,6 +621,8 @@
     let messages = [];
     let stageHidden = false;
     let autoImgEnabled = false;
+    let refPhotoDataUrl = null;
+    let refPhotoFaceTags = "";
     const chatEl = document.getElementById("chat");
 
     function loadCharacters() {
@@ -646,6 +694,116 @@
 
     function escapeHtml(str) {
       return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    /* ========== 참조 사진 얼굴 분석 & 동기화 ========== */
+    function triggerPhotoInput() {
+      document.getElementById("photo-file-input").click();
+    }
+
+    function resizeImageToDataUrl(file, maxSide = 768) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) {
+                h = Math.round(h * (maxSide / w));
+                w = maxSide;
+              } else {
+                w = Math.round(w * (maxSide / h));
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function extractFaceTagsFromPhoto(dataUrl) {
+      const key = localStorage.getItem("or_key");
+      const model = getActiveChatModel();
+      if (!key) return "";
+
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: 150,
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "Extract concise English Danbooru tags describing this person's face, facial features, hair color, hairstyle, and vibe so an anime/webtoon generator draws a matching look. Output ONLY comma-separated English tags (8~14 tags)."
+                },
+                {
+                  type: "image_url",
+                  image_url: { url: dataUrl }
+                }
+              ]
+            }
+          ]
+        })
+      });
+
+      const data = await res.json();
+      if (data.error) {
+        throw new Error(data.error.message);
+      }
+      return (data.choices?.[0]?.message?.content || "").trim();
+    }
+
+    async function handlePhotoSelected(event) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+
+      try {
+        const dataUrl = await resizeImageToDataUrl(file, 768);
+        refPhotoDataUrl = dataUrl;
+        refPhotoFaceTags = "";
+        document.getElementById("ref-photo-thumb").src = dataUrl;
+        document.getElementById("ref-photo-bar").style.display = "flex";
+        document.getElementById("photo-btn").classList.add("photo-active");
+
+        try {
+          const tags = await extractFaceTagsFromPhoto(dataUrl);
+          refPhotoFaceTags = tags;
+        } catch (visionErr) {
+          // 비전 미지원 모델일 경우 기본 얼굴/인상 태그로 대체
+          refPhotoFaceTags = "matching face, distinct facial features, consistent look";
+        }
+      } catch (err) {
+        alert("사진 불러오기 실패: " + err.message);
+      }
+    }
+
+    function clearRefPhoto() {
+      refPhotoDataUrl = null;
+      refPhotoFaceTags = "";
+      document.getElementById("ref-photo-thumb").src = "";
+      document.getElementById("ref-photo-bar").style.display = "none";
+      document.getElementById("photo-btn").classList.remove("photo-active");
     }
 
     /* ========== 시드(그림체) 잠금 & 자동 컷 토글 ========== */
@@ -819,7 +977,7 @@
       }
     }
 
-    /* ========== 로비 & 캐릭터 생성/편집 ========== */
+    /* ========== 로비 & 프롬프트 기반 새 캐릭터/채팅 생성·편집 ========== */
     function renderLobby() {
       const listEl = document.getElementById("character-list");
       listEl.innerHTML = "";
@@ -840,16 +998,16 @@
           <div class="card-top">
             <div class="card-title-row">
               <span class="card-name">${escapeHtml(ch.name)}</span>
-              <span class="card-tag-pill">${escapeHtml(ch.tag || "1:1 캐릭터")}</span>
+              <span class="card-tag-pill">${escapeHtml(ch.tag || "1:1 채팅")}</span>
               ${hasProgress ? `<span class="card-progress">대화 ${saved.length}턴 진행 중</span>` : ""}
             </div>
           </div>
           <div class="card-sub">${escapeHtml(ch.subtitle || "")}</div>
           <div class="card-desc">${escapeHtml(ch.persona || "")}</div>
           <div class="card-footer">
-            <span class="enter-hint">${hasProgress ? "대화 이어하기 →" : "대화 시작하기 →"}</span>
+            <span class="enter-hint">${hasProgress ? "대화 이어하기 →" : "새 채팅 시작하기 →"}</span>
             <div class="card-btn-group">
-              <button class="card-mini-btn" onclick="openCharModal(event, '${ch.id}')">✏️ 수정</button>
+              <button class="card-mini-btn" onclick="openCharModal(event, '${ch.id}')">✏️ 프롬프트 수정</button>
               ${delBtn}
             </div>
           </div>
@@ -895,17 +1053,19 @@
       document.getElementById("edit-char-id").value = editId;
       if (editId) {
         const ch = characters.find(c => c.id === editId);
-        document.getElementById("char-modal-title").textContent = "✏️ 캐릭터 설정 수정";
+        document.getElementById("char-modal-title").textContent = "✏️ 캐릭터 & 프롬프트 수정";
         document.getElementById("c-name").value = ch.name || "";
         document.getElementById("c-sub").value = ch.subtitle || "";
         document.getElementById("c-persona").value = ch.persona || "";
+        document.getElementById("c-custom-prompt").value = ch.customPrompt || "";
         document.getElementById("c-visual").value = ch.visual || "";
         document.getElementById("c-intro").value = ch.intro || "";
       } else {
-        document.getElementById("char-modal-title").textContent = "✨ 새 캐릭터 만들기";
+        document.getElementById("char-modal-title").textContent = "✨ 새 프롬프트 채팅 만들기";
         document.getElementById("c-name").value = "";
         document.getElementById("c-sub").value = "";
         document.getElementById("c-persona").value = "";
+        document.getElementById("c-custom-prompt").value = "";
         document.getElementById("c-visual").value = "1girl, solo, korean woman, long black hair, dark eyes, curvy";
         document.getElementById("c-intro").value = "";
       }
@@ -919,8 +1079,9 @@
     function saveCharacter() {
       const editId = document.getElementById("edit-char-id").value;
       const name = document.getElementById("c-name").value.trim();
-      const sub = document.getElementById("c-sub").value.trim() || "1:1 캐릭터 챗";
+      const sub = document.getElementById("c-sub").value.trim() || "1:1 커스텀 채팅";
       const persona = document.getElementById("c-persona").value.trim();
+      const customPrompt = document.getElementById("c-custom-prompt").value.trim();
       const visual = document.getElementById("c-visual").value.trim() || "1girl, solo, korean woman, curvy";
       const intro = document.getElementById("c-intro").value.trim();
 
@@ -932,18 +1093,20 @@
       if (editId) {
         const idx = characters.findIndex(c => c.id === editId);
         if (idx !== -1) {
-          characters[idx] = { ...characters[idx], name, subtitle: sub, persona, visual, intro };
+          characters[idx] = { ...characters[idx], name, subtitle: sub, persona, customPrompt, visual, intro };
         }
         saveCharactersList();
         closeCharModal();
         renderLobby();
       } else {
+        const newId = "char_" + Date.now();
         const newChar = {
-          id: "char_" + Date.now(),
+          id: newId,
           name,
-          tag: "커스텀 1:1",
+          tag: "커스텀 채팅",
           subtitle: sub,
           persona,
+          customPrompt,
           visual,
           introStatus: `❤️호감도 50% | 👗일상복 | 📍서울`,
           intro,
@@ -951,15 +1114,17 @@
         };
         characters.unshift(newChar);
         saveCharactersList();
+        localStorage.removeItem("mangi_1v1_chat_" + newId);
+        localStorage.removeItem("mangi_1v1_mem_" + newId);
         closeCharModal();
         renderLobby();
-        openCharacter(newChar.id);
+        openCharacter(newId);
       }
     }
 
     function deleteCharacter(e, id) {
       e.stopPropagation();
-      if (!confirm("이 캐릭터와 대화 기록을 삭제할까?")) return;
+      if (!confirm("이 채팅방과 대화 기록을 삭제할까?")) return;
       characters = characters.filter(c => c.id !== id);
       saveCharactersList();
       localStorage.removeItem("mangi_1v1_chat_" + id);
@@ -1139,7 +1304,7 @@
 
     function clearChat() {
       if (!currentCharId) return;
-      if (confirm("대화 기록과 기억을 초기화하고 처음부터 다시 시작할까?")) {
+      if (confirm("현재 채팅 기록과 기억을 비우고 새 채팅으로 시작할까?")) {
         const ch = getCurrentChar();
         messages = [{
           role: "assistant",
@@ -1154,16 +1319,16 @@
       }
     }
 
-    /* ========== 설정 & Runware 모델 검색 ========== */
+    /* ========== 설정 & Novita / Runware 관리 ========== */
     function setChatModel(id) {
       document.getElementById("model-id").value = id;
       localStorage.setItem("or_model", id);
       localStorage.setItem("or_model_manual", "1");
     }
 
-    function setVidModel(id) {
-      document.getElementById("rw-vid-model").value = id;
-      localStorage.setItem("rw_vid_model", id);
+    function setNovitaModel(id) {
+      document.getElementById("novita-vid-model").value = id;
+      localStorage.setItem("novita_vid_model", id);
     }
 
     function quickSearch(term, mode) {
@@ -1181,7 +1346,7 @@
         return;
       }
 
-      const modeLabel = mode === "checkpoint" ? "베이스 모델" : (mode === "lora" ? "LoRA 모델" : "영상 모델");
+      const modeLabel = mode === "checkpoint" ? "베이스 모델" : "LoRA 모델";
       resultsEl.style.display = "flex";
       resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">"${escapeHtml(query)}" ${modeLabel} 검색 중...</div>`;
 
@@ -1215,17 +1380,12 @@
             return true;
           }
           if (mode === "lora") return cat === "lora" || cat === "lycoris";
-          if (mode === "video") {
-            if (["checkpoint", "lora", "lycoris", "vae", "controlnet", "embeddings"].includes(cat)) return false;
-            if (nameLower.includes("lora")) return false;
-            return true;
-          }
           return true;
         });
 
         resultsEl.innerHTML = "";
         if (list.length === 0) {
-          resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">검색 결과가 없어. 아래 추천 칩을 눌러봐!</div>`;
+          resultsEl.innerHTML = `<div style="font-size:12px; color:#aaa; padding:6px;">검색 결과가 없어. 다른 단어로 검색해 봐!</div>`;
           return;
         }
 
@@ -1269,7 +1429,7 @@
               btn.textContent = "저장됨 ✓";
               setTimeout(() => { target.style.borderColor = "#444"; btn.textContent = "베이스 적용"; }, 1500);
             };
-          } else if (mode === "lora") {
+          } else {
             btn.className = "apply-btn lora";
             btn.textContent = "LoRA 적용";
             btn.onclick = () => {
@@ -1279,17 +1439,6 @@
               target.style.borderColor = "#8a4fff";
               btn.textContent = "저장됨 ✓";
               setTimeout(() => { target.style.borderColor = "#444"; btn.textContent = "LoRA 적용"; }, 1500);
-            };
-          } else {
-            btn.className = "apply-btn vid";
-            btn.textContent = "영상 적용";
-            btn.onclick = () => {
-              const target = document.getElementById("rw-vid-model");
-              target.value = air;
-              localStorage.setItem("rw_vid_model", air);
-              target.style.borderColor = "#2b7de9";
-              btn.textContent = "저장됨 ✓";
-              setTimeout(() => { target.style.borderColor = "#444"; btn.textContent = "영상 적용"; }, 1500);
             };
           }
 
@@ -1301,17 +1450,16 @@
       }
     }
 
-    function openSettings(autoSearchVideo = false) {
+    function openSettings() {
       document.getElementById("api-key").value = localStorage.getItem("or_key") || "";
       document.getElementById("model-id").value = getActiveChatModel();
       document.getElementById("custom-rules").value = localStorage.getItem("mangi_custom_rules") || DEFAULT_CUSTOM_RULES;
+      document.getElementById("novita-key").value = localStorage.getItem("novita_key") || "";
+      document.getElementById("novita-vid-model").value = localStorage.getItem("novita_vid_model") || DEFAULT_NOVITA_MODEL;
       document.getElementById("rw-key").value = localStorage.getItem("rw_key") || "";
       document.getElementById("rw-img-model").value = localStorage.getItem("rw_img_model") || DEFAULT_RW_IMG;
       document.getElementById("rw-lora-model").value = localStorage.getItem("rw_lora_model") || "";
-      const savedVid = cleanAirId(localStorage.getItem("rw_vid_model"), "");
-      document.getElementById("rw-vid-model").value = (savedVid === "vidu:2@0" || savedVid === "runware:200@1") ? "" : savedVid;
       document.getElementById("settings-modal").style.display = "flex";
-      if (autoSearchVideo) quickSearch("kling", "video");
     }
 
     function closeSettings() { document.getElementById("settings-modal").style.display = "none"; }
@@ -1322,19 +1470,24 @@
       localStorage.setItem("or_model", chosenModel);
       localStorage.setItem("or_model_manual", "1");
       localStorage.setItem("mangi_custom_rules", document.getElementById("custom-rules").value.trim() || DEFAULT_CUSTOM_RULES);
+      localStorage.setItem("novita_key", document.getElementById("novita-key").value.trim());
+      localStorage.setItem("novita_vid_model", document.getElementById("novita-vid-model").value.trim() || DEFAULT_NOVITA_MODEL);
       localStorage.setItem("rw_key", document.getElementById("rw-key").value.trim());
       localStorage.setItem("rw_img_model", cleanAirId(document.getElementById("rw-img-model").value, DEFAULT_RW_IMG));
       localStorage.setItem("rw_lora_model", cleanAirId(document.getElementById("rw-lora-model").value, ""));
-      localStorage.setItem("rw_vid_model", cleanAirId(document.getElementById("rw-vid-model").value, ""));
       closeSettings();
     }
 
-    /* ========== 1:1 일관성 이미지 생성 엔진 ========== */
+    /* ========== 1:1 일관성 + 첨부 사진 얼굴 동기화 이미지 엔진 ========== */
     function buildSystemPrompt() {
       const ch = getCurrentChar();
       const mem = currentCharId ? getMemory(currentCharId) : { summary: "" };
       const customRules = localStorage.getItem("mangi_custom_rules") || DEFAULT_CUSTOM_RULES;
-      let sys = `${ENGINE_RULES}\n\n[문체·수위 지침]\n${customRules}\n\n[캐릭터 설정]\n- 이름: ${ch.name}\n- 설명: ${ch.subtitle}\n- 성격 및 관계: ${ch.persona}`;
+      const baseBlock = ch.customPrompt && ch.customPrompt.trim()
+        ? `${ch.customPrompt.trim()}\n\n${ENGINE_RULES}`
+        : ENGINE_RULES;
+
+      let sys = `${baseBlock}\n\n[공통 문체·수위 지침]\n${customRules}\n\n[캐릭터 설정]\n- 이름: ${ch.name}\n- 설명: ${ch.subtitle}\n- 성격 및 관계: ${ch.persona}`;
       if (mem.summary) {
         sys += `\n\n[장기 기억 요약]\n${mem.summary}`;
       }
@@ -1360,12 +1513,20 @@
         .replace(/\]$/, "")
         .trim();
 
-      // 단독 외모 태그를 맨 앞에 고정하고, 그 뒤에 간결한 장면/포즈 태그를 붙여 외모 일관성 극대화
       const baseVisual = (ch.visual || "1girl, solo, korean woman").trim();
-      return `${baseVisual}, ${cleanScene}, masterpiece, best quality, korean webtoon style, cel shading`;
+      const facePart = refPhotoFaceTags ? `${refPhotoFaceTags}, ` : "";
+      return `${facePart}${baseVisual}, ${cleanScene}, masterpiece, best quality, korean webtoon style, cel shading`;
     }
 
     async function prepareSceneTags(userText) {
+      if (refPhotoDataUrl && !refPhotoFaceTags) {
+        try {
+          refPhotoFaceTags = await extractFaceTagsFromPhoto(refPhotoDataUrl);
+        } catch (e) {
+          refPhotoFaceTags = "matching face, distinct facial features";
+        }
+      }
+
       const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(userText);
       if (!hasKorean) return userText.trim();
 
@@ -1376,7 +1537,7 @@
         {
           role: "system",
           content: `Translate the Korean scene/pose/outfit description into 8~16 concise English Danbooru tags.
-- Do NOT write hair color, eye color, or "1girl" (already locked automatically).
+- Do NOT write hair color, eye color, or "1girl" (locked automatically).
 - Focus ONLY on pose, camera angle, outfit or nudity, expression, and background.
 - If the user says "앞모습", "뒷모습", or "더 가까이", keep the outfit/location from [Previous] and change only the angle/distance.
 - Output ONLY comma-separated English tags.`
@@ -1442,68 +1603,83 @@
       return { url: data.data[0].imageURL, usedTags: finalPrompt, seed: data.data[0].seed || usedSeed };
     }
 
+    /* ========== Novita AI 무검열 I2V 영상 변환 ========== */
+    async function createNovitaVideo(imgUrl, novitaKey, novitaModel) {
+      const submitRes = await fetch("https://api.novita.ai/v3/async/img2video", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + novitaKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model_name: novitaModel,
+          image_url: imgUrl,
+          prompt: "smooth natural motion, breathing, blinking, hair swaying, subtle sensual expression, high quality animation",
+          steps: 25,
+          guidance_scale: 6.5,
+          seed: -1
+        })
+      });
+
+      const submitData = await submitRes.json();
+      if (!submitRes.ok || submitData.error || submitData.message && !submitData.task_id && !submitData.data?.task_id) {
+        throw new Error(submitData.error || submitData.message || `Novita 요청 실패 (${submitRes.status})`);
+      }
+
+      const taskId = submitData.task_id || submitData.data?.task_id;
+      if (!taskId) throw new Error("Novita task_id를 받지 못했어.");
+
+      for (let i = 0; i < 60; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const pollRes = await fetch(`https://api.novita.ai/v3/async/task-result?task_id=${encodeURIComponent(taskId)}`, {
+          method: "GET",
+          headers: {
+            "Authorization": "Bearer " + novitaKey
+          }
+        });
+        const pollData = await pollRes.json();
+        const taskInfo = pollData.task || pollData.data || pollData;
+        const status = (taskInfo.status || "").toUpperCase();
+
+        if (status === "TASK_STATUS_FAILED" || status === "FAILED") {
+          throw new Error(taskInfo.reason || "Novita 영상 생성 실패");
+        }
+
+        const videoUrl =
+          taskInfo.videos?.[0]?.video_url ||
+          taskInfo.video_url ||
+          pollData.videos?.[0]?.video_url ||
+          "";
+
+        if (videoUrl) {
+          return videoUrl;
+        }
+      }
+
+      throw new Error("Novita 영상 생성 시간 초과 (3분 경과)");
+    }
+
     async function makeVideoFromMsg(idx, btnEl) {
-      const rwKey = localStorage.getItem("rw_key");
-      const vidModel = cleanAirId(localStorage.getItem("rw_vid_model"), "");
+      const novitaKey = (localStorage.getItem("novita_key") || "").trim();
+      const novitaModel = (localStorage.getItem("novita_vid_model") || DEFAULT_NOVITA_MODEL).trim();
       const imgUrl = messages[idx].imgUrl;
 
-      if (!rwKey) { alert("설정에서 Runware API 키를 먼저 넣어줘!"); return; }
-      if (!vidModel || vidModel === "vidu:2@0" || vidModel === "runware:200@1") {
-        alert("먼저 [설정]에서 영상 모델(klingai:5@3 등)을 선택해 줘! 지금 설정창을 열어줄게.");
-        openSettings(true);
+      if (!novitaKey) {
+        alert("무검열 영상을 만들려면 [설정]에서 Novita AI API Key를 먼저 넣어줘!");
+        openSettings();
         return;
       }
 
       btnEl.disabled = true;
-      btnEl.textContent = "⏳ 영상 생성 중...";
+      btnEl.textContent = "⏳ Novita 무검열 영상 생성 중...";
 
       try {
-        const taskUUID = makeUUID();
-        const res = await fetch("https://api.runware.ai/v1", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + rwKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify([{
-            taskType: "videoInference",
-            taskUUID: taskUUID,
-            model: vidModel,
-            positivePrompt: "subtle natural motion, breathing, blinking, hair swaying, smooth animation",
-            frameImages: [{ inputImage: imgUrl, frame: "first" }],
-            duration: 5,
-            deliveryMethod: "async"
-          }])
-        });
-        const initData = await res.json();
-        if (initData.errors && initData.errors.length > 0) {
-          throw new Error(`[모델: ${vidModel}] ${initData.errors[0].message}`);
-        }
-
-        for (let i = 0; i < 40; i++) {
-          await new Promise(r => setTimeout(r, 3000));
-          const pollRes = await fetch("https://api.runware.ai/v1", {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + rwKey,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify([{ taskType: "getResponse", taskUUID: taskUUID }])
-          });
-          const pollData = await pollRes.json();
-          if (pollData.errors && pollData.errors.length > 0) {
-            throw new Error(`[모델: ${vidModel}] ${pollData.errors[0].message}`);
-          }
-          if (pollData.data && pollData.data[0] && pollData.data[0].videoURL) {
-            messages[idx].vidUrl = pollData.data[0].videoURL;
-            saveCurrentMessages();
-            renderChat();
-            return;
-          }
-        }
-        throw new Error("영상 생성 시간 초과");
+        const videoUrl = await createNovitaVideo(imgUrl, novitaKey, novitaModel);
+        messages[idx].vidUrl = videoUrl;
+        saveCurrentMessages();
+        renderChat();
       } catch (err) {
-        alert("영상 에러: " + err.message);
+        alert("Novita 영상 에러: " + err.message);
         btnEl.disabled = false;
         btnEl.textContent = "🎬 5초 영상";
       }
@@ -1513,7 +1689,6 @@
       const input = document.getElementById("prompt");
       let text = input.value.trim();
 
-      // 입력창이 비어있으면 가장 최근 AI 장면 태그로 바로 컷 생성
       if (!text) {
         const lastAi = [...messages].reverse().find(m => m.role === "assistant" && m.imgTags);
         if (!lastAi) {
@@ -1523,13 +1698,14 @@
         text = lastAi.imgTags;
       } else {
         input.value = "";
-        messages.push({ role: "user", content: "🎨 컷 요청: " + text });
+        const prefix = refPhotoDataUrl ? "📷🎨 컷 요청: " : "🎨 컷 요청: ";
+        messages.push({ role: "user", content: prefix + text });
         renderChat();
       }
 
       const loadingWrap = document.createElement("div");
       loadingWrap.className = "msg-wrap ai";
-      loadingWrap.innerHTML = `<div class="msg">🎨 캐릭터 컷 그리는 중...</div>`;
+      loadingWrap.innerHTML = `<div class="msg">${refPhotoDataUrl ? "📷 첨부 사진 얼굴 특징 반영 후 컷 그리는 중..." : "🎨 캐릭터 컷 그리는 중..."}</div>`;
       chatEl.appendChild(loadingWrap);
       chatEl.scrollTop = chatEl.scrollHeight;
 
@@ -1562,9 +1738,9 @@
       if (!lastUser || lastUser.role !== "user") return;
       messages.pop();
 
-      const rawText = lastUser.content.replace(/^🎨 컷 요청:\s*/, "");
+      const rawText = lastUser.content.replace(/^📷?🎨 컷 요청:\s*/, "");
       document.getElementById("prompt").value = rawText;
-      if (lastUser.content.startsWith("🎨 컷 요청:")) {
+      if (lastUser.content.includes("🎨 컷 요청:")) {
         generateDirectImage();
       } else {
         sendMessage();
@@ -1579,7 +1755,8 @@
       if (!key) { alert("우측 상단 [설정]에서 OpenRouter API 키부터 넣어줘!"); return; }
       if (!text) return;
 
-      messages.push({ role: "user", content: text });
+      const displayText = refPhotoDataUrl ? `📷 ${text}` : text;
+      messages.push({ role: "user", content: displayText });
       input.value = "";
       renderChat();
 
@@ -1599,11 +1776,26 @@
           }
         } catch (e) {}
 
+        if (refPhotoDataUrl && !refPhotoFaceTags) {
+          try {
+            refPhotoFaceTags = await extractFaceTagsFromPhoto(refPhotoDataUrl);
+          } catch (e) {
+            refPhotoFaceTags = "matching face, distinct facial features";
+          }
+        }
+
         const sys = buildSystemPrompt();
         const apiMessages = [
           { role: "system", content: sys },
           ...buildContextHistory(12)
         ];
+
+        if (refPhotoFaceTags) {
+          apiMessages.push({
+            role: "system",
+            content: `[첨부 사진 얼굴·외모 특징] ${refPhotoFaceTags} — 현재 대화와 컷 묘사에 이 외모 특징을 자연스럽게 반영하라.`
+          });
+        }
 
         let reply = await callOpenRouter(apiMessages, { temperature: 0.85, max_tokens: 2500 });
         let imgUrl = null;
